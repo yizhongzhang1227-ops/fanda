@@ -1,0 +1,30 @@
+# Private configuration and local state
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.har
+.fanda/
+local-data/
+reports/
+snapshots/
+downloads/
+pairing/
+# Tool state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+node_modules/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

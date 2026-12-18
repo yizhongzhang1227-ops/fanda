@@ -1,0 +1,205 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #f3f6f3;
+  color: #172e29;
+  margin: 0;
+  font:
+    16px/1.55 system-ui,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+nav,
+main {
+  max-width: 1230px;
+  width: 92%;
+  margin: auto;
+}
+header {
+  background: #103e34;
+  color: white;
+}
+nav,
+.row,
+h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+nav {
+  padding: 19px 0;
+  font-weight: 550;
+}
+nav b {
+  font-size: 24px;
+  margin-right: 6px;
+}
+nav span {
+  color: #bad9ca;
+  font-size: 14px;
+}
+a {
+  color: #e3f5e7;
+  padding: 9px 17px;
+  text-decoration: none;
+}
+.on {
+  background: #275c50;
+  border-radius: 9px;
+}
+h1 {
+  font-size: 30px;
+  margin: 28px 0 18px;
+}
+code,
+pre,
+td {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 15px;
+}
+code {
+  font-size: 16px;
+  font-weight: 600;
+}
+.row code {
+  color: #42625a;
+}
+.cards,
+.cols {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 0 0 20px;
+}
+.cols {
+  grid-template-columns: 1.42fr 1fr;
+  margin-top: 18px;
+}
+section,
+.cards div {
+  padding: 21px 24px;
+  border: 1px solid #dce5df;
+  background: #fff;
+  border-radius: 15px;
+  min-width: 0;
+}
+.cards {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.cards div {
+  padding: 15px 23px;
+}
+.cards div:first-child {
+  background: #155f49;
+  color: #fff;
+}
+.cards div:first-child small {
+  color: #cceadb;
+}
+strong {
+  display: block;
+  font-size: 29px;
+  line-height: 1.45;
+}
+small,
+p,
+footer,
+h2 span {
+  color: #576f65;
+  font-size: 14px;
+  font-weight: 400;
+}
+h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+h2 code {
+  font-size: 18px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+td,
+th {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e9e4;
+}
+td:first-child {
+  color: #74877e;
+}
+td:last-child,
+th:last-child {
+  text-align: right;
+}
+th {
+  background: #eff4f0;
+  color: #536b60;
+  font-size: 14px;
+  font-weight: 550;
+}
+tr:last-child td {
+  border: none;
+}
+i {
+  color: #0e6448;
+  font-size: 13px;
+  font-weight: 600;
+  font-style: normal;
+  background: #dbf4e4;
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+pre {
+  padding: 19px 21px;
+  background: #112f29;
+  color: #d4f6e8;
+  border-radius: 10px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.equation {
+  font-size: 22px;
+  font-weight: 650;
+  color: #0f6947;
+  margin: 18px 0;
+}
+footer {
+  padding: 10px 0 20px;
+  text-align: center;
+  font-size: 13px;
+}
+@media (max-width: 970px) {
+  .cols,
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  section {
+    overflow: auto;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .cards {
+    margin-top: 12px;
+  }
+}

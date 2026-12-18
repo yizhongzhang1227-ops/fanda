@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img">
+  <title>饭搭的订单流程，从发起委托到确认收餐</title>
+  <rect width="1200" height="300" rx="24" fill="#0c4736"/>
+  <path d="M-30 291 Q180 250 332 304 T670 290 T1040 286 T1250 295" fill="none" stroke="#28634c" stroke-width="42"/>
+  <g font-family="system-ui, PingFang SC, Microsoft YaHei, sans-serif" fill="#fff9dc">
+    <text x="54" y="61" font-size="27" font-weight="700">从桂园到梅园，谁能顺路带一份热干面？</text>
+    <text x="1146" y="61" text-anchor="end" font-size="20" fill="#bce0cc">FANDA　/　模拟订单</text>
+    <path d="M81 120H1070" stroke="#98c4a7" stroke-width="3" stroke-dasharray="5 8"/>
+    <g fill="#ffcf6c"><circle cx="81" cy="120" r="22"/><circle cx="354" cy="120" r="22"/><circle cx="633" cy="120" r="22"/><circle cx="913" cy="120" r="22"/></g>
+    <g font-size="20" text-anchor="middle" font-weight="700" fill="#0f432e"><text x="81" y="127">1</text><text x="354" y="127">2</text><text x="633" y="127">3</text><text x="913" y="127">4</text></g>
+    <g font-size="24" font-weight="650"><text x="54" y="191">说出需求</text><text x="328" y="191">寻找顺路的人</text><text x="606" y="191">两边分别点头</text><text x="887" y="191">收餐后放款</text></g>
+    <g font-size="18" fill="#d2eadb"><text x="54" y="230">时间、地点和积分上限</text><text x="328" y="230">每轮最多邀请 3 位同学</text><text x="606" y="230">助手提议，本人决定</text><text x="887" y="230">退回差额，双方互评</text></g>
+  </g>
+</svg>
