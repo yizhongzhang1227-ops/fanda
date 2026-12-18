@@ -585,10 +585,15 @@ def prepare(db, o, rows=None):
     o.update(state="talk", run=secrets.token_hex(6))
 
 
+def ready_for_order(o):
+    """Settlement closes the financial transaction. Feedback is independent."""
+    return not o or o["state"] in TERMINAL or o["state"] == "rate"
+
+
 def launch(db, d):
     prev = last(db)
     ok(
-        not prev or prev["state"] in TERMINAL,
+        ready_for_order(prev),
         "还有一笔进行中的互助，请先处理当前订单。",
     )
     t = task(db, d)
@@ -796,7 +801,10 @@ def finish(db, o, amt):
 
 
 def mutate(db, d, actor, admin=False):
-    o = last(db)
+    # Allow feedback on an earlier settled order. All other actions remain
+    # restricted to the current order and still require its exact revision.
+    historic = d.get("action") == "rate" and isinstance(d.get("oid"), str)
+    o = last(db, d["oid"] if historic else None)
     ok(o and o["id"] == d.get("oid"), "订单已更换，请刷新。")
     # 两方在同一版本分别评价，另一人的提交不改变本人可见内容。
     parallel_rating = (

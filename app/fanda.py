@@ -216,7 +216,9 @@ def visible_pair(o):
 
 def view(db, guest=None, *, requester=False):
     pid = guest or buyer
-    o = C.last(db)
+    # A helper already reviewing a completed delivery stays on their own
+    # order, even when a new request is published by the same buyer.
+    o = C.last(db, pair.get("oid") if guest else None)
     state = dict(
         order=C.public_order(o, pid)
         if not guest or (o and pair.get("oid") == o["id"])
@@ -372,8 +374,19 @@ def buyer_portal(path, d, requester=False):
                         and d.get("request") == prev.get("request")
                     ):
                         return view(db, requester=requester)
+                    if d.get("request") and prev and C.ready_for_order(prev):
+                        # Late network retries must never create a second order.
+                        for row in db.execute("SELECT data FROM fd_orders"):
+                            if json.loads(row[0]).get("request") == d["request"]:
+                                return view(db, requester=requester)
                     o = delegation.publish(db, d)
-                    pair.clear()
+                    if not (
+                        prev
+                        and prev["state"] == "rate"
+                        and visible_pair(prev)
+                        and pair["joined"]
+                    ):
+                        pair.clear()
                 else:
                     ok(d.get("actor", buyer) == buyer, "接单人须从自己的设备确认。")
                     ok(
@@ -395,7 +408,7 @@ def buyer_portal(path, d, requester=False):
             ok(isinstance(brief, str) and len(brief) <= 160, "草稿过长。")
             o = C.last(db)
             if not o or (
-                o["state"] in C.TERMINAL and d.get("stamp", 0) >= o["created"] * 1000
+                C.ready_for_order(o) and d.get("stamp", 0) >= o["created"] * 1000
             ):
                 C.putdraft(
                     db, "main", dict(value={"brief": brief}, stamp=d.get("stamp"))
@@ -472,7 +485,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.restrict():
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
-            return self.send({"app": "fanda-personal", "model": bool(llm.READY)})
+            return self.send(
+                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True}
+            )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
         path = {

@@ -57,7 +57,7 @@ function mobileHeader() {
 function chooseDevice() {
   modal(
     "连接另一部设备",
-    `<p class="fd-desc">用电脑生成临时二维码，两个角色分别绑定。</p><div class="fd-actions">${btn("发单手机", "phoneDialog()", "primary")}${btn("接单手机", "pairing()")}</div>`,
+    `<p class="fd-desc">用电脑生成临时二维码，两个角色分别绑定。</p><div class="fd-actions">${btn("发单手机", "phoneDialog()", "primary")}${btn("接单手机", "pairing()")}${link("双端演示", "demo")}</div>`,
   );
 }
 async function phoneDialog() {
@@ -68,8 +68,8 @@ async function phoneDialog() {
       "手机发单",
       `<div class="fd-prompt">${current?.joined ? "发单手机已连接。重新生成将替换原设备。" : "用手机扮演小满，电脑和手机将共用同一个虚拟账户。"}</div>
   <p class="fd-desc">手机和电脑连接同一可信 Wi-Fi。扫码后可发起互助、同意交接与放款、查看本机订单和修改个人偏好。请勿转发二维码。</p>
-  <p class="fd-desc">接单同学请使用另一个「接单演示」入口。每个码只可绑定一次，有效期 30 分钟。</p>
-  <div class="fd-actions">${current ? btn("解除发单手机", "removePhone()", "danger sm") : ""}${btn("本机预览", "makePhone(false)", "sm")}${btn("生成手机发单码", "makePhone(true)", "primary", "mobileQR")}</div><div id="mobilePairArea"></div>`,
+  <p class="fd-desc">这个码仅用于发单，一次领取、30 分钟有效。接单人请在发单后使用「双端演示」。</p>
+  <div class="fd-actions">${current ? btn("解除发单手机", "removePhone()", "danger sm") : ""}${btn("本机预览", "makePhone(false)", "sm")}${btn("生成手机发单码", "makePhone(true)", "primary", "mobileQR")}</div><div id="mobilePairArea"></div>${demoMode() ? "" : `<div class="fd-sep"></div>${link("一部手机和电脑演示全流程 →", "demo", "sm")}`}`,
     );
   } catch (e) {
     error(e);

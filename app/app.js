@@ -59,6 +59,8 @@ let S = null,
   request,
   liveLink = null;
 const active = (o) => o && !term.includes(o.state) && o.state !== "closed";
+const preparingNext = () => !guest && location.hash === "#new";
+const inService = (o) => active(o) && o.state !== "rate";
 const go = (s) => {
   if (guest) return;
   if (location.hash === "#" + s) render();
@@ -106,8 +108,13 @@ function poster() {
     '<img class="poster-h" src="/assets/poster.svg" alt="饭搭宣传图">',
   );
 }
-async function api(path, body = {}) {
+async function api(path, body = {}, localHelper = "") {
   const headers = { "Content-Type": "application/json", "X-FD": "3" };
+  if (localHelper) {
+    if (!demoMode() || !["/api/state", "/api/action"].includes(path))
+      throw Error("请在电脑演示页操作。");
+    headers["X-Role"] = localHelper;
+  }
   if (guest && path !== "/api/join") {
     if (!token) throw Error("请重新扫码。");
     headers["X-Role"] = token;
@@ -188,8 +195,8 @@ async function makePair(lan) {
     error(e);
   }
 }
-function rate(pid) {
-  let key = "fanda.oss.rating." + S.order.id + pid,
+function rate(pid, archive = null) {
+  let key = "fanda.oss.rating." + (archive || S.order).id + pid,
     c = loadLS(key);
   modal(
     nameOf(pid) + "的评价",
@@ -200,6 +207,35 @@ function rate(pid) {
       c?.stars || 5,
     )}</div></div><label class="fd-cell">评价<textarea id="note" maxlength="90" placeholder="只描述这次互助，不要填写私人信息">${esc(c?.note || "")}</textarea></label><div class="fd-actions">${btn("提交评价", "act('rate','" + pid + "',{stars:+$('stars').value,note:$('note').value})", "primary")}</div>`,
   );
+  if (archive) {
+    const send = $("modal").querySelector(".fd-actions button");
+    send.dataset.archived = "yes";
+    send.onclick = async () => {
+      if (posting || guest) return;
+      posting = true;
+      send.disabled = true;
+      try {
+        await api("/api/action", {
+          oid: archive.id,
+          rev: archive.rev,
+          actor: "P00",
+          action: "rate",
+          confirm: true,
+          stars: +$("stars").value,
+          note: $("note").value,
+        });
+        saveLS(key, null);
+        closeM();
+        await render();
+        toast("上一单评价已提交。");
+      } catch (e) {
+        error(e);
+      } finally {
+        posting = false;
+        send.disabled = false;
+      }
+    };
+  }
   const save = () =>
     saveLS(key, { stars: $("stars").value, note: $("note").value });
   $("stars").onchange = save;
@@ -217,7 +253,7 @@ async function fillHistory() {
       v.orders
         .map(
           (o) =>
-            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div>${btn("回看", "detailsOf('" + o.id + "')", "sm")}</div>`,
+            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div>${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div>`,
         )
         .join("") || '<p class="fd-desc">完成第一笔后可在这里回看。</p>';
   } catch (e) {
@@ -283,12 +319,13 @@ async function init() {
 }
 
 function header() {
+  if (demoMode()) return duoHeader();
   if (mobileHeader()) return;
   const nav = Object.entries(titles).filter(([k]) => k !== "credit");
   $("top").innerHTML =
     `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#home"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "武汉大学 · 校园互助"}</small></span></a>
     ${guest ? chip("接单端") : `<nav class="fd-nav">${nav.map(([k, v]) => `<a class="${page === k ? "on" : ""}" href="#${k}">${v}${k === "room" && active(S.order) ? " •" : ""}</a>`).join("")}</nav>`}
-    <div class="fd-side"><span class="fd-balance"><i>分</i>${S.available}</span>${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm")}</div></div>`;
+    <div class="fd-side"><span class="fd-balance"><i>分</i>${S.available}</span>${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
 }
 async function pairing() {
   if (guest || mobileOwner) return;
@@ -331,9 +368,17 @@ async function render() {
     page = guest
       ? "room"
       : location.hash.slice(1) || (active(v.order) ? "room" : "home");
+    if (page === "new") page = "home";
     if (page === "privacy") page = "personality";
+    if (demoMode()) {
+      document.title = "饭搭 · 双端演示";
+      header();
+      return await demoView();
+    }
     if (!Object.hasOwnProperty.call(titles, page)) page = "home";
-    document.title = "饭搭 · " + (guest ? "接单端" : titles[page]);
+    document.title =
+      "饭搭 · " +
+      (guest ? "接单端" : preparingNext() ? "新订单" : titles[page]);
     header();
     if (page === "home") return home();
     if (page === "room") return room();
@@ -372,12 +417,36 @@ async function sync() {
     const previous = S;
     S = v;
     if (device || newOrder || v.available !== previous.available) header();
+    if (demoMode()) {
+      if (
+        $("modal").open &&
+        (($("qrcodeArea") && (!v.pair || v.pair.joined)) ||
+          ($("mobilePairArea") &&
+            v.mobile?.joined &&
+            !previous.mobile?.joined) ||
+          ($("stars") && v.order?.state !== "rate") ||
+          ($("confirmButton") && newOrder))
+      )
+        closeM();
+      if (
+        newOrder ||
+        device ||
+        prefs ||
+        v.pair?.expires !== previous.pair?.expires ||
+        v.mobile?.expires !== previous.mobile?.expires
+      )
+        await demoView();
+      duoTimer();
+      if ($("offline")) $("offline").hidden = true;
+      return;
+    }
     if (newOrder && $("ongoing")) $("ongoing").innerHTML = promptOrder(v.order);
     if (page === "room" && newOrder) {
       if (
         $("modal").open &&
         ($("confirmButton") ||
           ($("stars") &&
+            !$("modal").querySelector("[data-archived]") &&
             !(
               v.order?.state === "rate" &&
               v.order.id === previous.order?.id &&
@@ -388,7 +457,16 @@ async function sync() {
         closeM();
       room();
     } else if (page === "home") {
-      if (newOrder && (active(v.order) || active(previous.order))) home();
+      if (preparingNext() && $("brief")) {
+        if (v.order?.id !== previous.order?.id && inService(v.order)) {
+          go("room");
+        } else if (newOrder || prefs) {
+          updateServiceNote();
+          if (prefs || inService(v.order) !== inService(previous.order))
+            schedulePreview(0);
+        }
+      } else if (newOrder && (active(v.order) || active(previous.order)))
+        home();
       else if (!active(v.order) && prefs) schedulePreview();
     } else if (page === "map" && (newOrder || prefs)) campus();
     if ($("ownerNote") && v.mobile?.joined)
@@ -412,6 +490,25 @@ async function sync() {
   }
 }
 const draftKey = "fanda.personal.meal";
+const newDraftKey = "fanda.personal.nextMeal";
+function orderEntry() {
+  return `<a class="fd-link primary new-order" id="newOrder" aria-label="新开订单" href="#new"><span aria-hidden="true">＋</span>新开订单</a>`;
+}
+function updateServiceNote() {
+  const el = $("serviceNote");
+  if (!el) return;
+  const o = S.order;
+  el.innerHTML = inService(o)
+    ? `<div class="fd-prompt">上一单「${esc(o.task.item)}」${esc(S.status[o.state])}。这份草稿会保留，上一单结束后再提交。<div class="fd-actions">${link("查看上一单", "room", "sm")}${["talk", "options", "review"].includes(o.state) ? btn("撤回上一单", "confirmExtra('cancel')", "sm danger") : ""}</div></div>`
+    : o?.state === "rate"
+      ? '<p class="saved-order">上一单已结算，互评不影响新订单。</p>'
+      : "";
+}
+function newDraft() {
+  const draft = loadLS(newDraftKey);
+  if (!draft || draft.order !== (S.order?.id || "empty")) return null;
+  return draft;
+}
 const samples = [
   "帮我带一份加蛋热干面",
   "帮我带一杯豆浆，少糖",
@@ -425,12 +522,14 @@ function uuid() {
 function saveDraft() {
   if (!$("brief")) return;
   let d = { stamp: Date.now(), value: { brief: $("brief").value } };
-  saveLS(draftKey, d);
+  if (preparingNext())
+    saveLS(newDraftKey, { ...d, order: S.order?.id || "empty" });
+  if (!inService(S.order)) saveLS(draftKey, d);
   if ($("draftStatus")) $("draftStatus").textContent = "正在保存…";
   clearTimeout(draftTimer);
   draftTimer = setTimeout(async () => {
     try {
-      await api("/api/draft", d);
+      if (!inService(S.order)) await api("/api/draft", d);
       if ($("draftStatus")) $("draftStatus").textContent = "草稿已保存";
     } catch {
       if ($("draftStatus")) $("draftStatus").textContent = "本机服务未连接";
@@ -443,22 +542,30 @@ function fillExample(k) {
   schedulePreview(0);
 }
 function home() {
-  const o = S.order;
-  if (active(o)) {
-    target.innerHTML = `<div class="fd-core onegrid"><section class="fd-card"><div class="fd-btw">${chip(S.status[o.state])}<small>小满的豚豚</small></div><h1>${esc(o.task.item)}</h1>${card(o.task, o.deal)}<p class="fd-desc">这份委托已经保存在本机，完成后可以再发一单。</p>${link("回到订单", "room", "primary")}</section>${compact() ? "" : art()}</div>`;
+  const o = S.order,
+    fresh = preparingNext();
+  if (active(o) && !fresh) {
+    const paid = o.state === "rate";
+    target.innerHTML = `<div class="fd-core onegrid"><div>${compact() ? mobileHero() : ""}
+    <section class="fd-card saved-summary"><div class="fd-btw"><span class="tuntun"><img src="/logo.svg" alt="">小满的豚豚</span>${orderEntry()}</div>
+    <div class="saved-state">${chip(paid ? "已结算 · 待互评" : S.status[o.state])}<small>${when(o.created)}</small></div><h1>${esc(o.task.item)}</h1>${card(o.task, o.deal)}
+    <p class="fd-desc">${paid ? "上一单已结算。可以直接新开订单，稍后再互评。" : "上一单仍在进行。新订单可以先写好，当前订单不会被覆盖。"}</p>
+    <div class="fd-actions">${link(paid ? "查看上一单" : "回到订单", "room", paid ? "" : "primary")} ${mobileOwner ? "" : link("双端演示", "demo")}</div></section></div>${compact() ? "" : art()}</div>`;
     return;
   }
   let d = loadLS(draftKey);
   if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
   if (o && d?.stamp <= o.created * 1000) d = null;
-  let brief = d?.value?.brief ?? samples[0];
-  target.innerHTML = `<div class="fd-core onegrid"><div>${compact() ? mobileHero() : ""}
+  if (fresh) d = newDraft();
+  let brief = d?.value?.brief ?? (fresh ? "" : samples[0]);
+  target.innerHTML = `<div class="fd-core onegrid"><div>${compact() && !fresh ? mobileHero() : ""}
     <section id="formArea" class="fd-card fd-form request">
-    <div class="fd-btw"><span class="tuntun"><img src="/logo.svg" alt="">小满的豚豚</span><small id="draftStatus">${d ? "已恢复草稿" : "使用虚拟积分"}</small></div>
-    <h1>今天想吃什么？</h1><p class="fd-desc">${esc({ 温柔: "说个菜名就好。我会按你的习惯，找一位顺路的同学。", 活泼: "今天想吃点什么？找顺路搭子的事交给我！", 利落: "告诉我餐品。我按你的偏好找人。" }[S.prefs.style])}</p>
+    <div class="fd-btw"><span class="tuntun"><img src="/logo.svg" alt="">${fresh ? "新订单" : "小满的豚豚"}</span>${fresh ? link("返回带饭", "home", "sm") : orderEntry()}</div>
+    <div id="serviceNote"></div>
+    <h1>${fresh ? "这次想带什么？" : "今天想吃什么？"}</h1><p class="fd-desc">${esc({ 温柔: "说个菜名就好。我会按你的习惯，找一位顺路的同学。", 活泼: "今天想吃点什么？找顺路搭子的事交给我！", 利落: "告诉我餐品。我按你的偏好找人。" }[S.prefs.style])}</p>
     <textarea id="brief" rows="2" maxlength="160" aria-label="一句话带饭需求" placeholder="帮我带一碗牛肉粉，少辣">${esc(brief)}</textarea>
     <div class="fd-row picks">${["加蛋热干面", "少糖豆浆", "牛肉粉"].map((n, i) => btn(n, "fillExample(" + i + ")", "sm")).join("")}</div>
-    <div class="fd-btw prefHead"><h3>这次的委托</h3><a class="editPref" href="#personality">我的偏好 ›</a></div>
+    <div class="fd-btw prefHead"><h3>这次的委托</h3><small id="draftStatus">${d ? "已恢复草稿" : "使用虚拟积分"}</small><a class="editPref" href="#personality">我的偏好 ›</a></div>
     <div id="preview" aria-live="polite">正在读取偏好…</div>
     <p class="notice" id="notice"></p>
     <button type="button" id="delegate" disabled class="fd-btn lg primary" onclick="delegate()">授权并交给豚豚</button>
@@ -467,6 +574,7 @@ function home() {
     saveDraft();
     schedulePreview();
   };
+  updateServiceNote();
   schedulePreview(0);
 }
 function card(t, d = null, est = null) {
@@ -487,6 +595,14 @@ function schedulePreview(delay = 230) {
   const brief = $("brief").value;
   $("delegate").disabled = true;
   $("notice").textContent = "";
+  $("delegate").textContent = inService(S.order)
+    ? "待上一单结束后提交"
+    : "授权并交给豚豚";
+  if (!brief.trim()) {
+    $("preview").innerHTML =
+      `<p class="fd-desc">说个菜名，或点上面的示例。口味、地点和积分上限会按你保存的偏好补齐。</p>`;
+    return;
+  }
   $("preview").textContent = "正在整理本次需求…";
   previewTimer = setTimeout(async () => {
     try {
@@ -499,7 +615,7 @@ function schedulePreview(delay = 230) {
       $("notice").textContent =
         `同意向受邀方提供餐品与公共地点、询问见面意愿，并冻结 ${t.points} 积分。确认收餐后才会转出实际积分。` +
         (t.mode === "model" ? " 将使用已开启的模型服务。" : "");
-      $("delegate").disabled = false;
+      $("delegate").disabled = inService(S.order);
     } catch (e) {
       if (id === previewId && $("preview"))
         $("preview").innerHTML =
@@ -508,7 +624,13 @@ function schedulePreview(delay = 230) {
   }, delay);
 }
 async function delegate() {
-  if (!prepared || posting || prepared.brief !== $("brief").value) return;
+  if (
+    !prepared ||
+    posting ||
+    inService(S.order) ||
+    prepared.brief !== $("brief").value
+  )
+    return;
   posting = true;
   clearTimeout(draftTimer);
   $("delegate").disabled = true;
@@ -521,9 +643,11 @@ async function delegate() {
       meetOK: true,
     });
     saveLS(draftKey, null);
+    saveLS(newDraftKey, null);
     S = z;
     prepared = null;
-    go("room");
+    if (demoMode()) await demoView();
+    else go("room");
   } catch (e) {
     if ($("brief")) {
       $("brief").disabled = false;
@@ -650,7 +774,8 @@ function buttons(o) {
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
   else if (!guest && term.includes(o.state))
-    actions = link("再发一单", "home", "primary") + link("查看日记", "diary");
+    actions = link("再发一单", "new", "primary") + link("查看日记", "diary");
+  if (!guest && o.state === "rate" && !demoMode()) actions += orderEntry();
   return actions ? `<div class="fd-actions actline">${actions}</div>` : "";
 }
 function ratings(o) {
@@ -673,7 +798,7 @@ function room() {
   const pending = ["talk", "options", "review"].includes(o.state);
   const switcher =
     !mobileOwner && !guest && active(o) && o.state !== "talk"
-      ? `<div class="extras"><small>演示工具</small>${btn("打开接单端", "pairing()", "sm")}</div>`
+      ? `<div class="extras"><small>演示工具</small>${btn("打开接单端", "pairing()", "sm")}${link("双端演示", "demo", "primary sm")}</div>`
       : "";
   target.innerHTML = `<div class="fd-core"><div class="ordergrid">
   <div><section id="order" class="fd-card">
@@ -710,6 +835,11 @@ function confirmExtra(kind) {
   );
 }
 async function act(action, actor, extra = {}) {
+  if (demoMode() && actor !== S.actor) {
+    if (action === "rate" && actor === demoPeer?.actor)
+      return duoAct("rate", extra);
+    return;
+  }
   if (posting || !S.order) return;
   let o = S.order;
   posting = true;
@@ -727,6 +857,11 @@ async function act(action, actor, extra = {}) {
     S = z;
     header();
     if (page === "room") room();
+    else if (demoMode()) await demoView();
+    else if (preparingNext()) {
+      updateServiceNote();
+      schedulePreview(0);
+    }
     window.scrollTo(0, 0);
   } catch (e) {
     error(e);
@@ -737,6 +872,8 @@ async function act(action, actor, extra = {}) {
 async function detailsOf(id) {
   try {
     let o = await api("/api/detail", { oid: id });
+    if (!guest && o.state === "rate" && !o.ratings[S.actor])
+      return rate(S.actor, o);
     modal(
       o.task.item,
       `<p class="fd-desc">${esc(S.status[o.state])}　·　${when(o.created)}</p>${card(o.task, o.deal)}${ratings(o)}`,
@@ -745,4 +882,330 @@ async function detailsOf(id) {
     error(e);
   }
 }
+
+/* Host-only teaching view. It never acts as the helper through the owner's API.
+   A local helper explicitly joins a separate, order-scoped invitation. */
+const demoKey = "fanda.personal.liveHelper";
+let demoPeer = null,
+  demoEpoch = 0,
+  demoComposing = false;
+function demoMode() {
+  return !guest && !mobileOwner && page === "demo";
+}
+function duoHeader() {
+  document.body.classList.toggle("is-phone", compact());
+  document.body.dataset.tab = "demo";
+  $("dock").hidden = true;
+  $("top").innerHTML =
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${chip("虚拟订单")}${link("返回饭搭", "home", "sm")}</div></div>`;
+}
+function demoAuth() {
+  try {
+    return JSON.parse(sessionStorage.getItem(demoKey) || "null");
+  } catch {
+    return null;
+  }
+}
+function forgetDemo() {
+  demoPeer = null;
+  sessionStorage.removeItem(demoKey);
+}
+function duoFresh() {
+  demoComposing = true;
+  demoView();
+}
+function duoState(o) {
+  if (!o)
+    return [
+      "先由发单人说出需求",
+      "只有一部手机？用手机发单，稍后在右侧用电脑接单。",
+      0,
+    ];
+  switch (o.state) {
+    case "talk":
+      return [
+        "豚豚正在后台找人",
+        "等匹配完成，接单入口会自动出现。无需选人或改价。",
+        1,
+      ];
+    case "options":
+      return [
+        demoPeer
+          ? "接单人决定是否帮忙"
+          : S.pair?.joined
+            ? "请接单人在自己的设备上确认"
+            : "现在轮到接单人",
+        demoPeer
+          ? "右侧点「愿意接单」，发单手机会收到交接安排。"
+          : S.pair?.joined
+            ? "接单设备上点「愿意接单」，发单人会看到一份结果。"
+            : "只有一部手机就点「用电脑接单」。有第二部手机就点「生成接单码」。",
+        1,
+      ];
+    case "review":
+      return [
+        "发单人确认交接",
+        "发单人核对时间、地点和积分，点「确认这次交接」。",
+        2,
+      ];
+    case "delivery":
+      return [
+        "接单人送达餐品",
+        "在模拟交接点完成送餐后，接单人点「已送达」。",
+        3,
+      ];
+    case "receipt":
+      return [
+        "发单人确认收餐",
+        "发单人核对餐品后确认收餐，实际积分才会转出。",
+        4,
+      ];
+    case "rate":
+      return [
+        o.ratings[S.actor] ? "已结算，可继续开单或等待评价" : "双方分别评价",
+        "已结算，可在手机「带饭」页点「新开订单」。双方都评价后可互看反馈。",
+        5,
+      ];
+    case "done":
+      return ["这次互助完成了", "本单已结算，双方评价已公开给彼此。", 5];
+    case "dispute":
+      return ["积分已暂停结算", "请在「我的订单」核对争议。", 4];
+    default:
+      return ["本次委托已结束", "积分已退回，可以重新演示。", 0];
+  }
+}
+function demoCompose() {
+  let d = loadLS(draftKey);
+  if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
+  let text =
+    d && (!S.order || d.stamp > S.order.created * 1000)
+      ? d.value?.brief
+      : samples[0];
+  return `<div class="request" id="formArea"><h2>今天想吃什么？</h2><p class="fd-desc">手机或电脑任选一端发起，另一端同步显示。</p>
+ <textarea id="brief" rows="2" maxlength="160" aria-label="一句话带饭需求">${esc(text ?? samples[0])}</textarea>
+ <div class="fd-btw" style="margin:10px 0"><a href="#personality" class="editPref">我的偏好 ›</a><small id="draftStatus">自动保存</small></div>
+ <div id="preview"></div><p class="notice" id="notice"></p><button type="button" class="fd-btn primary lg" id="delegate" disabled onclick="delegate()">授权并交给豚豚</button></div>`;
+}
+function duoBuyer(o) {
+  if (!o) return demoCompose();
+  const [title, note] = caption(o);
+  return `<div><h2>${esc(title)}</h2><p class="fd-desc">${esc(note)}</p></div>
+ <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${ratings(o)}
+ ${term.includes(o.state) ? `<div class="fd-actions">${btn("再演示一单", "duoFresh()", "primary")}${link("看日记", "diary", "sm")}</div>` : buttons(o)}`;
+}
+function demoActions() {
+  return `<div class="fd-actions duo-choice">${btn(S.order?.state === "rate" ? "在电脑补评上一单" : "用电脑接单", "duoConnect(false)", "primary lg", "duoLocal")}${btn("生成接单码", "duoConnect(true)", "", "duoQR")}</div>`;
+}
+function duoReceiver(o) {
+  if (!o || o.state === "talk")
+    return `<div class="duo-ready"><div class="duo-route"><img src="/logo.svg" alt=""><span></span>${glyph("map")}</div><h2>${o ? "等待匹配结果" : "发单后，这里会出现接单入口"}</h2>
+ <p class="fd-desc">${o ? "助手会先核对路线、时间和积分，找到顺路同学后再征求本人意愿。" : "先用左侧发单，或用发单手机操作。接单人使用自己的专属邀请。"}</p></div>
+ <div class="duo-guide"><p><b>一部手机</b>手机发单，电脑接单</p><p><b>两部手机</b>分别扫发单码和接单码</p><p><b>只用电脑</b>在这里分别操作左右两端</p></div>`;
+  if (o.state === "done")
+    return `<h2>${esc(nameOf(o.chosen))} 已完成带餐</h2><p class="fd-desc">已收入 ${o.deal.points} 积分，互评完成。</p><div id="duoMap"></div>`;
+  if (term.includes(o.state)) return "<h2>邀请已结束</h2>";
+  const p = demoPeer?.order;
+  if (!p) {
+    if (o.state === "rate" && !S.pair?.joined)
+      return `<h2>上一单已交接</h2><p class="fd-desc">请在手机「带饭」页点「新开订单」，新邀请会自动出现在这里。也可以先为上一单补评。</p>${demoActions()}`;
+    if (!S.pair?.joined)
+      return `<h2>${o.state === "options" ? "同学的豚豚已收到邀请" : "继续接单人的操作"}</h2><p class="fd-desc">${o.state === "options" ? "接单人只需决定愿不愿意带餐。" : "切换窗口后，可重新连接本单的接单人。"}</p>
+    <div class="duo-guide"><p><b>自己演示</b>在电脑这里体验另一位同学的视角。</p><p><b>老师参与</b>请老师用另一部手机扫接单码。</p></div>
+    ${demoActions()}
+    <p class="fd-desc">${S.pair ? "有一张未领取的接单码，更换后旧码失效。" : "发单码只给发单人使用。"}</p>`;
+    return `<h2>接单设备已连接</h2><p class="fd-desc">${esc({ options: "请在接单设备上选择是否愿意接单。", review: "已同意，正在等发单人确认。", delivery: "送达后，请接单人在设备上点「已送达」。", receipt: "已经送达，等待发单人收餐。", rate: "请在接单设备上提交评价。", dispute: "等待复核。" }[o.state])}</p>
+   ${o.deal ? `<h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}` : ""}
+   ${btn("切换接单设备", "duoSwitch()", "sm")}`;
+  }
+  const doneRate = !!p.ratings[demoPeer.actor];
+  const [headline, desc] = {
+    options: ["愿意顺路带一份饭吗？", "你的豚豚已经核对过时间、路线和积分。"],
+    review: ["已接单，等待发单人确认", "对方点头后再出发。"],
+    delivery: ["现在可以出发了", "送到约定的公共交接点后再确认送达。"],
+    receipt: ["已送达，等待收餐", "发单人确认收到餐品后，积分会自动到账。"],
+    rate: [
+      doneRate ? "已提交评价" : "这次带餐顺利吗？",
+      `已收到 ${p.deal.points} 积分。${doneRate ? "等待双方完成评价。" : "请为发单人评价。"}`,
+    ],
+    dispute: ["交接待复核", "积分已暂停结算。"],
+  }[p.state] || ["请稍候", "正在同步订单。"];
+  const actions =
+    {
+      options:
+        btn("愿意接单", "duoAct('propose')", "primary lg", "duoAccept") +
+        btn("这次不方便", "duoAct('pass')", "", "duoPass"),
+      delivery: btn("已送达", "duoAct('deliver')", "primary lg", "duoDeliver"),
+      rate: doneRate
+        ? ""
+        : btn(
+            "评价发单人",
+            "rate('" + demoPeer.actor + "')",
+            "primary",
+            "duoPeerRate",
+          ),
+    }[p.state] || "";
+  return `<h2>${esc(headline)}</h2><p class="fd-desc">${esc(desc)}</p>
+    <h3 class="duo-item">${esc(p.task.item)}</h3>${card(p.task, p.deal, p.estimate).replace("本单积分", "本单报酬")}
+    <div class="fd-actions">${actions}</div>${btn("切换接单设备", "duoSwitch()", "plain sm")}`;
+}
+function duoTimer() {
+  const o = S.order;
+  if ($("duoWait") && o?.state === "options") {
+    $("duoWait").textContent =
+      `邀请剩余 ${Math.max(0, o.offerExpires - S.time)} 秒 · 超时自动换人`;
+  }
+}
+async function demoView() {
+  if (!demoMode()) return;
+  const epoch = ++demoEpoch;
+  if (active(S.order)) demoComposing = false;
+  const o =
+    active(S.order) || (S.order?.state === "done" && !demoComposing)
+      ? S.order
+      : null;
+  const auth = demoAuth();
+  demoPeer = null;
+  if (auth && auth.oid === o?.id && S.pair?.joined && active(o)) {
+    try {
+      const peer = await api("/api/state", {}, auth.token);
+      if (epoch !== demoEpoch || !demoMode()) return;
+      if (peer.order?.id === o.id && peer.order?.rev === o.rev) demoPeer = peer;
+    } catch (e) {
+      if (epoch !== demoEpoch || !demoMode()) return;
+      if (/失效|过期|重新/.test(e.message)) forgetDemo();
+    }
+  } else if (auth) forgetDemo();
+  if (epoch !== demoEpoch || !demoMode()) return;
+  const [heading, note, idx] = duoState(o);
+  const connected = S.mobile?.joined;
+  const keep =
+    $("duoOwner") && $("brief") && document.activeElement === $("brief")
+      ? [$("brief").selectionStart, $("brief").selectionEnd]
+      : null;
+  const text = $("brief")?.value;
+  const partner = demoPeer?.name || nameOf(o?.chosen) || "顺路同学";
+  const next =
+    !o ||
+    ["review", "receipt"].includes(o.state) ||
+    (o.state === "rate" && !o.ratings[S.actor]);
+  const right =
+    o &&
+    ["options", "delivery", "rate"].includes(o.state) &&
+    !(o.state === "rate" && demoPeer?.order.ratings[demoPeer.actor]);
+  const why =
+    !o && ["cancelled", "expired"].includes(S.order?.state) && !demoComposing
+      ? `<p class="duo-expired">上次委托已结束，冻结积分已退回。可发起新单。</p>`
+      : "";
+  target.innerHTML = `<div class="fd-core duet">
+  <section class="duo-top" aria-live="polite"><div class="fd-btw"><h1>${esc(heading)}</h1><span>${o ? esc(o.id) : "武汉大学 · 模拟带饭"}</span></div>
+    <p>${esc(note)}</p><ol>${["发单", "接单", "确认交接", "送达", "收餐", "互评"].map((t, i) => `<li class="${i < idx || o?.state === "done" ? "hit" : i === idx ? "next" : ""}">${i + 1}　${t}</li>`).join("")}</ol>
+    </section>
+  <p id="offline" hidden>连接暂时中断，正在恢复…</p>
+  ${why}
+  <div class="duo-grid">
+   <section class="fd-card ${next ? "hot" : ""}" id="duoOwner">
+    <div class="duo-title"><div><span>发单人</span><b>小满</b><small>${S.available} 分</small></div>${btn(connected ? "发单手机已连接" : "手机发单码", "phoneDialog()", "sm", "duoPhone")}</div>${duoBuyer(o)}</section>
+   <section class="fd-card duo-peer ${right ? "hot" : ""}" id="duoHelper">
+    <div class="duo-title"><div><span>接单人</span><b>${esc(partner)}</b>${demoPeer ? `<small>${demoPeer.available} 分</small>` : ""}</div><small id="duoWait">${!active(o) ? "" : demoPeer ? "本机接单" : S.pair?.joined ? "设备已连接" : ""}</small></div>${duoReceiver(o)}</section>
+  </div>
+  <div class="duo-base"><span>只用虚拟角色和积分，所有进度自动保存到本机。</span>${link("查看订单与记录 →", "room", "sm")}</div></div>`;
+  if ($("brief")) {
+    if (text != null) $("brief").value = text;
+    $("brief").oninput = () => {
+      saveDraft();
+      schedulePreview();
+    };
+    if (keep) {
+      $("brief").focus({ preventScroll: true });
+      $("brief").setSelectionRange(...keep);
+    }
+    schedulePreview(0);
+  }
+  if ($("duoMap")) WhuMap.draw($("duoMap"), o.task);
+  duoTimer();
+}
+function duoSwitch() {
+  modal(
+    "切换接单设备",
+    `<p class="fd-desc">只有确认切换后，当前接单设备才会断开。订单进度不变。</p>${demoActions()}`,
+  );
+}
+async function duoConnect(lan) {
+  if (!demoMode() || posting || !active(S.order)) return;
+  posting = true;
+  try {
+    const current = await api("/api/state");
+    if (
+      current.order?.id !== S.order.id ||
+      current.order.rev !== S.order.rev ||
+      (current.pair?.joined && !S.pair?.joined)
+    )
+      throw Error("邀请已更新，请看一下最新的订单状态。");
+    const v = await api("/api/pair", { lan });
+    forgetDemo();
+    if (!demoMode()) return;
+    if (lan) {
+      modal(
+        "接单码 · 给另一部手机",
+        `<div class="fd-prompt">${v.lan ? "请接单人用另一部手机扫码。同一可信 Wi-Fi 下，在浏览器打开。" : "当前无法连接局域网，请用本机接单。"}</div>
+       <div id="qrcodeArea"><div id="matrix" class="qr"></div><p class="fd-desc" id="connectNote">仅本次受邀的同学可用，邀请更换后需重新生成。</p></div>
+       ${btn("改用电脑接单", "duoConnect(false)", "sm")}`,
+      );
+      if (v.lan) {
+        const qr = qrcode(0, "M");
+        qr.addData(v.url);
+        qr.make();
+        $("matrix").innerHTML = qr.createSvgTag({
+          cellSize: 6,
+          margin: 24,
+          scalable: true,
+        });
+      }
+    } else {
+      const k = new URLSearchParams(new URL(v.local).hash.slice(1)).get("pair");
+      const join = await api("/api/join", { key: k });
+      sessionStorage.setItem(
+        demoKey,
+        JSON.stringify({ oid: v.oid, token: join.token }),
+      );
+      closeM();
+    }
+    await render();
+  } catch (e) {
+    error(e);
+  } finally {
+    posting = false;
+  }
+}
+async function duoAct(action, extra = {}) {
+  if (posting || !demoMode() || !demoPeer?.order) return;
+  const auth = demoAuth(),
+    o = demoPeer.order,
+    pid = demoPeer.actor;
+  if (
+    !auth ||
+    auth.oid !== o.id ||
+    S.order?.id !== o.id ||
+    S.order.rev !== o.rev
+  )
+    return toast("正在同步订单，请稍后重试。", true);
+  posting = true;
+  try {
+    await api(
+      "/api/action",
+      { oid: o.id, rev: o.rev, actor: pid, confirm: true, action, ...extra },
+      auth.token,
+    );
+    if (action === "rate") saveLS("fanda.oss.rating." + o.id + pid, null);
+    if (action === "pass") forgetDemo();
+    closeM();
+    await render();
+    window.scrollTo(0, 0);
+  } catch (e) {
+    error(e);
+  } finally {
+    posting = false;
+  }
+}
+
 init();
