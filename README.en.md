@@ -18,6 +18,12 @@ Open [the console](http://127.0.0.1:18213/) if the browser does not launch. On W
 
 Pick the default noodle request, keep local rules selected and review the task. Authorize the meeting, public pickup point and credit hold. Switch to a candidate or use the two-window mode. Approve the proposed terms as each person, mark the food as handed over and confirm receipt. Review the ledger and export the anonymous journal card.
 
+## Mobile web
+
+Keep the desktop process running. On a trusted Wi-Fi network, use **手机发单** to pair your own phone as the requester. Use **双端扫码** to invite a volunteer to a specific role. Both devices can be connected at the same time. Each code can be claimed once. Sessions expire 30 minutes after code generation or when revoked on the desktop. The requester device shares the operator’s fictional account and local order history. A volunteer cannot release credits. Dispute resolution and pairing controls remain on the computer.
+
+Open [the pairing panel](http://127.0.0.1:18213/#phone) on the computer. Scan its code from your phone. If the network isolates devices, choose **本机预览** to test in a second window. No native app is required.
+
 ## Configuration
 
 Local rules work without an API key. To opt into a model, configure `FANDA_API_URL` (full Chat Completions endpoint), `FANDA_MODEL` and, if needed, `FANDA_API_KEY` in the server environment. Restart the server, then select the model in the interface. Only choose a trusted provider. This sends the fictional request, selected preferences, offers and public handoff details to that provider. The application uses a custom agent messaging format and centrally coordinates separate model calls.

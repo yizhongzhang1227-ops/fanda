@@ -12,6 +12,9 @@ const $ = (id) => document.getElementById(id),
           "'": "&#39;",
         })[c],
     );
+let ownerToken = mobileOwner
+  ? sessionStorage.getItem("fanda.open.mobileToken") || ""
+  : "";
 const guest = location.pathname === "/peer",
   target = $("page"),
   term = ["expired", "done", "cancelled"],
@@ -131,6 +134,10 @@ function download(d, n) {
 async function api(path, body = {}) {
   const headers = { "Content-Type": "application/json", "X-FD": "3" };
   if (token) headers["X-Role"] = token;
+  if (mobileOwner && path !== "/api/mobile/join") {
+    if (!ownerToken) throw Error("手机发单码已失效，请从电脑重新扫码。");
+    headers["X-Mobile"] = ownerToken;
+  }
   let r = await fetch(path, {
     method: "POST",
     headers,
@@ -143,6 +150,7 @@ async function api(path, body = {}) {
   return v;
 }
 function header() {
+  if (mobileHeader()) return;
   let o = S.order,
     nav = Object.entries(titles).filter(
       (x) => x[0] !== "home" && x[0] !== "personality",
@@ -150,9 +158,15 @@ function header() {
   $("top").innerHTML =
     `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#home"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "武汉大学 · 校园互助"}</small></span></a>
  ${guest ? chip("独立接单端") : '<nav class="fd-nav">' + [["home", "发起互助"], ...nav].map(([key, v]) => `<a class="${page === key ? "on" : ""}" href="#${key}">${v}${key === "room" && active(o) ? " •" : ""}</a>`).join("") + "</nav>"}
- <div class="fd-side"><span class="fd-balance"><i>分</i>${S.available}</span>${guest ? "" : link("我的助手", "personality", "sm") + btn(S.pair?.joined ? "手机已连接" : "双端扫码", "pairing()", "primary sm")}</div></div>`;
+ <div class="fd-side"><span class="fd-balance"><i>分</i>${S.available}</span>${guest ? "" : link("我的助手", "personality", "sm") + btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "双端扫码", "pairing()", "primary sm")}</div></div>`;
 }
 function mountErr(e) {
+  if (mobileOwner) {
+    $("top").innerHTML = "";
+    $("dock").hidden = true;
+    target.innerHTML = `<section class="fd-core fd-card fd-slim"><h2>手机发单</h2><p class="fd-desc">${esc(e.message)}</p><p class="fd-desc">在电脑端选择「手机发单」→「生成手机发单码」，用同一网络的手机相机扫码。</p>${btn("重试", "location.reload()", "primary")}</section>`;
+    return;
+  }
   target.innerHTML = `<section class="fd-card fd-core fd-slim"><h2>${guest ? "请重新扫码连接" : "暂时没有连接到本机服务"}</h2><p class="fd-desc">${esc(e.message)}。${guest ? "请电脑端重新生成邀请。" : "请确认“启动饭搭”正在运行。"}</p>${btn("重新连接", "location.reload()")}</section>`;
 }
 function menuCards() {
@@ -171,6 +185,7 @@ function menuCards() {
     .join("")}</div>`;
 }
 function segnav() {
+  if (compact()) return mobileManage();
   return `<div class="fd-tabs">${[
     ["personality", "偏好与行程"],
     ["privacy", "隐私与授权"],
@@ -212,8 +227,11 @@ async function render() {
         (active(S.order)
           ? `<div class="fd-core fd-prompt fd-btw"><span>${esc(S.order.task.item)} · ${esc(S.status[S.order.state])}</span>${link("回到当前订单 →", "room", "sm")}</div>`
           : "") +
-        (["privacy", "personality", "diary"].includes(page) ? segnav() : "") +
-        (page === "personality"
+        (["privacy", "personality", "diary"].includes(page) ||
+        (compact() && page === "credit")
+          ? segnav()
+          : "") +
+        (page === "personality" && !mobileOwner
           ? `<div class="fd-core fd-card fd-btw" style="margin-bottom:14px"><div><h2>20 位虚拟同学的行程</h2><p class="fd-desc">设置出发地、目的地、空闲时间、可接受的绕路和最低积分。</p></div>${btn("编辑模拟行程", "plans()", "primary")}</div>`
           : "") +
         sub;
@@ -227,7 +245,13 @@ async function render() {
     if (n === seq) mountErr(e);
   }
 }
-window.addEventListener("hashchange", () => {
+window.addEventListener("hashchange", async () => {
+  if (!guest && !mobileOwner && location.hash === "#phone") {
+    history.replaceState(null, "", location.pathname + "#home");
+    await render();
+    if (S) await phoneDialog();
+    return;
+  }
   if (!guest) {
     closeM();
     roomFocus = null;
@@ -236,6 +260,19 @@ window.addEventListener("hashchange", () => {
   }
 });
 async function init() {
+  if (mobileOwner) {
+    try {
+      await beginMobile();
+    } catch (e) {
+      mountErr(e);
+      return;
+    }
+  }
+  if (!guest && !mobileOwner && location.hash === "#phone") {
+    history.replaceState(null, "", location.pathname + "#home");
+    await render();
+    if (S) await phoneDialog();
+  }
   if (guest) {
     let key = new URLSearchParams(location.hash.slice(1)).get("pair");
     if (key)
@@ -253,14 +290,18 @@ async function init() {
       return;
     }
   }
-  await render();
+  if (!S) await render();
   setInterval(async () => {
     if (
       checking ||
       posting ||
       document.hidden ||
       !S ||
-      (page !== "room" && !S.pair)
+      (page !== "room" &&
+        !S.pair &&
+        !S.mobile &&
+        !mobileOwner &&
+        !$("mobilePairArea"))
     )
       return;
     const n = seq;
@@ -272,17 +313,26 @@ async function init() {
         z.order?.id !== S.order?.id ||
         z.order?.rev !== S.order?.rev ||
         z.pair?.joined !== S.pair?.joined ||
-        z.pair?.actor !== S.pair?.actor;
+        z.pair?.actor !== S.pair?.actor ||
+        z.mobile?.joined !== S.mobile?.joined ||
+        z.mobile?.expires !== S.mobile?.expires;
       if (changed) {
         S = z;
         header();
         if (page === "room") room();
+        if (page === "home" && (active(S.order) || !$("formArea"))) home();
+        if ($("ownerNote") && z.mobile?.joined)
+          $("ownerNote").textContent =
+            "发单端已连接。你可以关闭二维码，开始使用。";
         if ($("connectNote") && z.pair?.joined)
-          $("connectNote").textContent = "手机已连接，接单人由手机操作。";
+          $("connectNote").textContent = "接单已连接，接单人由手机操作。";
       } else if ($("left") && z.order)
         $("left").textContent = countDown(z.order, z.time);
     } catch (e) {
-      if (guest && e.message.includes("失效")) {
+      if (
+        (guest || mobileOwner) &&
+        /失效|过期|重新|未绑定|登录/.test(e.message)
+      ) {
         S = null;
         closeM();
         mountErr(e);
@@ -339,7 +389,7 @@ async function revoke() {
     liveLink = null;
     closeM();
     await render();
-    toast("已解除配对并关闭手机入口。");
+    toast("已解除接单端配对。");
   } catch (e) {
     error(e);
   }
@@ -430,7 +480,7 @@ const examples = [
   "帮我从梅园食堂带一杯豆浆到图书馆总馆，12:30前到，给5积分。",
   "下午5:50前从湖滨食堂带一份炒饭到湖滨宿舍区，8积分。",
 ];
-const draftKey = "fanda.oss.compose";
+const draftKey = mobileOwner ? "fanda.oss.mobile.compose" : "fanda.oss.compose";
 let form,
   stage = "intro",
   recentParse = 0;
@@ -555,7 +605,9 @@ function home(read = true) {
     return;
   }
   let head = `<div class="fd-line">${chip("武汉大学 · 文理学部")}<small id="draftStatus">${S.draft ? "已恢复本机草稿" : "仅用虚拟积分"}</small></div>`;
-  target.innerHTML = `<div class="fd-core"><div class="fd-hero"><div><section class="fd-card fd-form" id="formArea">${head}
+  if (compact() && stage === "intro") target.innerHTML = phoneCompose();
+  else
+    target.innerHTML = `<div class="fd-core"><div class="fd-hero"><div><section class="fd-card fd-form" id="formArea">${head}
  ${
    stage === "intro"
      ? `<h1>今天，谁顺路帮我带饭？</h1>
@@ -585,7 +637,10 @@ function home(read = true) {
       drawPreview();
     }
   });
-  if (stage === "edit") drawPreview();
+  if (stage === "edit") {
+    optimizeEdit();
+    drawPreview();
+  }
 }
 function art() {
   return '<aside><button class="fd-poster" onclick="poster()" aria-label="放大饭搭宣传图"><img src="/assets/poster.svg" alt="谁顺路，帮我带个饭？饭搭宣传图，AI 生成"></button></aside>';
@@ -918,9 +973,9 @@ function candidates(o) {
   ${
     gone
       ? ""
-      : `<div class="fd-actions">${!guest ? btn("查看路线", "drawFocus('" + p.id + "')", "plain sm") : ""}
-   ${!guest && !connected ? btn("扫码接单", "pairing('" + p.id + "')", "sm") : ""}
-   ${o.state !== "options" ? "" : connected && !guest ? "<small>等手机本人确认</small>" : btn(guest ? "核对并接单" : "切换到" + p.name + "本人", "reviewOffer('" + p.id + "')", lead || guest ? "primary sm" : "sm")}
+      : `<div class="fd-actions">${!guest ? btn("查看路线", "showPersonRoute('" + p.id + "')", "plain sm") : ""}
+   ${!guest && !mobileOwner && !connected ? btn("扫码接单", "pairing('" + p.id + "')", "sm") : ""}
+   ${o.state !== "options" ? "" : mobileOwner ? (connected ? chip("对方已连接") : "<small>等接单人确认</small>") : connected && !guest ? "<small>等手机本人确认</small>" : btn(guest ? "核对并接单" : "切换到" + p.name + "本人", "reviewOffer('" + p.id + "')", lead || guest ? "primary sm" : "sm")}
   </div>`
   }</div>`;
     })
@@ -959,7 +1014,7 @@ function statusCard(o) {
     d = o.deal,
     peer = o.chosen,
     phone = activePeer(o) === peer && peer,
-    mayAct = guest || !phone;
+    mayAct = guest || (!mobileOwner && !phone);
   let h = guest
     ? `<div class="fd-prompt"><b>${esc(t.fromName)} → ${esc(t.toName)}</b><br>最晚 ${tm(t.deadline)}，最多 ${t.points} 积分。</div>`
     : "";
@@ -971,7 +1026,7 @@ function statusCard(o) {
     if (o.state === "talk")
       h += `<div class="fd-prompt"><span class="fd-spin"></span>已收到 ${n} 份意向。${guest ? "请等候回谈完成。" : "最多回谈 " + t.rounds + " 轮，条件一致即可提前结束。"}<br><small>刷新可继续，收餐之前不放款。</small></div>`;
     if (!guest && o.state === "options")
-      h += `<p class="fd-desc">${o.count} 人通过筛选，已邀请 ${o.pool.length} 人。意向需要本人核对。可扫码交给另一部设备，或切换角色演示。</p>`;
+      h += `<p class="fd-desc">${o.count} 人通过筛选，已邀请 ${o.pool.length} 人。意向需要本人核对。${mobileOwner ? "接单人从电脑邀请页扫码或直接在电脑上确认。" : "可扫码交给另一部设备，或切换角色演示。"}</p>`;
     if (o.issue) h += '<div class="fd-prompt warm">' + esc(o.issue) + "</div>";
     h += scorecard(o) + candidates(o);
     if (!guest)
@@ -990,7 +1045,7 @@ function statusCard(o) {
           : `<p>${esc(nameOf(peer))}本人已核对以上条件。小满，请确认预算、时间和公开见面地点。</p><div class="fd-actions">${actB("不接受，换人", "reject", "P00", "")}${btn("小满本人确认见面与积分", "confirmAction('lock')", "primary")}</div>`;
         break;
       case "delivery":
-        h += `<p>双方条件已锁定。${mayAct ? "请接单人确认已经交付。" : "等接单方在手机上确认送达。"}</p><div class="fd-actions">${mayAct ? actB(nameOf(peer) + "本人已送达", "deliver", peer) : ""}</div>`;
+        h += `<p>双方条件已锁定。${mayAct ? "请接单人确认已经交付。" : "等待接单方确认送达。"}</p><div class="fd-actions">${mayAct ? actB(nameOf(peer) + "本人已送达", "deliver", peer) : ""}</div>`;
         break;
       case "receipt":
         h += guest
@@ -1000,7 +1055,7 @@ function statusCard(o) {
       case "dispute":
         h +=
           "<p>积分仍冻结，双方都无法直接结算。由本机模拟裁判查看记录后决定。</p>" +
-          (guest
+          (guest || mobileOwner
             ? ""
             : `<div class="fd-actions">${btn("裁定退回", "confirmAction('resolve_refund')")}${btn("裁定按约放款", "confirmAction('resolve_pay')", "primary")}</div>`);
         break;
@@ -1019,7 +1074,7 @@ function statusCard(o) {
             .filter((w) => !guest || w === S.actor || o.state === "done")
             .map((w) => {
               let v = o.ratings[w];
-              return `<div class="fd-hist fd-btw"><div><b>${nameOf(w)}的评价</b>${v ? '　<span style="color:#a25c07">' + "★".repeat(v.stars) + "</span><br>" + esc(v.note) : ""}</div>${v ? chip("已评价") : w === phone && !guest ? chip("请在手机评价", "amber") : btn("以" + nameOf(w) + "身份评价", "rate('" + w + "')", "sm primary")}</div>`;
+              return `<div class="fd-hist fd-btw"><div><b>${nameOf(w)}的评价</b>${v ? '　<span style="color:#a25c07">' + "★".repeat(v.stars) + "</span><br>" + esc(v.note) : ""}</div>${v ? chip("已评价") : (w === phone || (mobileOwner && w !== buyerID)) && !guest ? chip("等待接单人评价", "amber") : btn("以" + nameOf(w) + "身份评价", "rate('" + w + "')", "sm primary")}</div>`;
             })
             .join("");
         if (o.state === "done" && !guest)
@@ -1051,7 +1106,7 @@ function room() {
   }
   let t = o.task;
   target.innerHTML = `<div class="fd-core"><div class="fd-where"><div><small>${esc(o.id)}　 /　 ${guest ? "接单方 · " + S.name : esc(t.pref) + "　/　" + esc(t.mode === "model" ? "模型服务" : "本地规则")}</small><br><b>${esc(t.item)}</b>　<em>${esc(S.status[o.state] || "邀请结束")}</em></div>
- <div class="fd-row">${["talk", "options", "review"].includes(o.state) ? `<small>未确认退回倒计时　<b id="left" style="font-size:16px;color:#ffce70">${countDown(o, S.time)}</b></small>` : ""}${!guest && active(o) ? btn("邀请手机", "pairing()", "sm") : ""}</div></div>
+ <div class="fd-row">${["talk", "options", "review"].includes(o.state) ? `<small>未确认退回倒计时　<b id="left" style="font-size:16px;color:#ffce70">${countDown(o, S.time)}</b></small>` : ""}${!guest && !mobileOwner && active(o) ? btn("邀请手机", "pairing()", "sm") : ""}</div></div>
  <div class="fd-grid"><div>${statusCard(o)}${messages(o)}</div>
  <aside><div class="fd-card"><div class="fd-btw"><h2>原始委托</h2>${chip(active(o) && o.state !== "rate" ? "已冻结 " + t.points + " 积分" : "已处理")}</div>${ticket(o)}<p class="fd-desc">${guest ? "手机只可操作分配到的虚拟角色。" : "小满 · " + t.style + "的助手　 /　 " + o.asked.length + " 位已受邀"}</p></div>
  ${routeBox(o)}${guest ? "" : histBox()}</aside></div></div>`;
