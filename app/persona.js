@@ -26,8 +26,8 @@
         cheek: "#f1997b",
         line: "#123c33",
         ink: "#144731",
-        blurb: "会先听你的想法，再把每个决定交给你。",
-        motto: "今天也有人，愿意顺路。",
+        blurb: "交接已经安排好了，我会替你留意进展。",
+        motto: "今天的饭搭小记。",
         footer: "慢慢来，我们一起把小事办好。",
       },
       活泼: {
@@ -42,7 +42,7 @@
         cheek: "#ef8663",
         line: "#573b23",
         ink: "#76391e",
-        blurb: "语气轻快，会为每一步小进展加油。",
+        blurb: "叮！交接安排好啦，有新进展我来告诉你！",
         motto: "叮！今天的顺路小事。",
         footer: "一餐一段路，今天也有新故事！",
       },
@@ -58,9 +58,9 @@
         cheek: "#fea488",
         line: "#203e57",
         ink: "#234666",
-        blurb: "先说进展，再给条件，只留下必要信息。",
-        motto: "记录每一次选择。",
-        footer: "保留提议、确认和真实进度。",
+        blurb: "已安排交接。后续进度会同步更新。",
+        motto: "我的互助记录。",
+        footer: "记下这次委托的进展。",
       },
     };
   const theme = (s) => themes[s] || themes.温柔;
@@ -90,47 +90,20 @@
     const p = theme(d.style),
       s = d.style,
       id = "ffpgrad" + ++idNum;
-    const phase = d.rows.filter((e) =>
-      [
-        "posted",
-        "offer",
-        "counter",
-        "intent",
-        "confirmed",
-        "delivered",
-        "settled",
-        "cancelled",
-        "dispute",
-        "refund",
-        "expired",
-        "review",
-      ].includes(e.type),
-    );
-    const unique = [...new Set(phase.map((e) => e.type))];
-    const timeline =
-      unique.length > 4
-        ? [
-            ...(unique.includes("offer") ? ["offer"] : []),
-            ...(unique.includes("counter") ? ["counter"] : []),
-            ...(unique.includes("intent") ? ["intent"] : []),
-            ...[unique.at(-1)],
-          ].filter((a, i, b) => b.indexOf(a) === i)
-        : unique;
     const labels = {
       posted: "发起委托",
-      offer: "收到提议",
-      counter: "回谈条件",
-      intent: "收到意向",
-      confirmed: "双方确认",
-      delivered: "报告送达",
+      held: "暂存积分",
+      confirmed: "安排交接",
+      delivered: "餐品送达",
       settled: "完成结算",
       cancelled: "取消委托",
-      expired: "超时",
-      review: "留下评价",
-      dispute: "人工复核",
+      expired: "委托超时",
+      review: "记录评价",
+      dispute: "复核中",
       refund: "退回积分",
     };
-    const steps = timeline.slice(-4);
+    const milestones = d.rows.map((e) => e.type).filter((k) => labels[k]);
+    const steps = [...new Set(milestones)].slice(-4);
     const dots = steps
       .map((k, i) => {
         let x = steps.length === 1 ? 270 : 80 + (380 / (steps.length - 1)) * i;
@@ -168,9 +141,8 @@
   <text x="32" y="116" font-size="38" font-weight="800" letter-spacing="-1">${E(p.motto)}</text>
   <text x="34" y="156" font-size="21">${E(d.summary)}</text>
   <rect x="21" y="436" width="498" height="218" rx="22" fill="#fffdf7"/>
-  <text x="47" y="473" font-size="18" fill="${p.deep}">${d.sample ? "模拟互助样例" : "我的虚拟互助单"}</text>
+  <text x="47" y="473" font-size="18" fill="${p.deep}">我的虚拟互助单</text>
   <text x="46" y="522" font-size="32" font-weight="780">${E(d.result)}</text>
-  <text x="493" y="522" text-anchor="end" font-size="20" fill="${p.deep}">协商回复 ${Number(d.counts.intent)} 次</text>
   ${steps.length > 1 ? `<line x1="80" x2="460" y1="572" y2="572" stroke="${p.hill}" stroke-width="3" stroke-dasharray="4 4"/>` : ""}${dots}
   <text x="28" y="690" font-size="15" font-weight="600">${E(p.footer)}</text>
   <text x="512" y="690" text-anchor="end" font-size="14">AI 辅助生成 · 模拟日记</text>
@@ -203,8 +175,7 @@
     let u = URL.createObjectURL(file),
       a = document.createElement("a");
     a.href = u;
-    a.download =
-      "饭搭-互助日记-" + d.style + (d.sample ? "-样例" : "") + ".png";
+    a.download = "饭搭-互助日记-" + d.style + ".png";
     document.body.append(a);
     a.click();
     a.remove();
@@ -218,271 +189,273 @@
   function title(h, p, right = "") {
     return `<div class="pp-title"><div><h2>${h}</h2><p>${p}</p></div><div class="pp-save" role="status" data-pp-info>${right}</div></div>`;
   }
-  function boolBox(k, name, desc, isOn) {
-    return `<button type="button" class="pp-toggle" data-pp="setting/${k}" ${mode(isOn)}><span><strong>${E(name)}</strong><small>${E(desc)}</small></span><span class="pp-switch" aria-hidden="true"></span></button>`;
+  const clock = (minutes) =>
+    [Math.floor(minutes / 60), minutes % 60]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+  function select(label, key, options, value) {
+    const opts = options.map(([id, name]) =>
+      `<option value="${E(id)}" ${id === value ? "selected" : ""}>${E(name)}</option>`,
+    ).join("");
+    return `<label class="pp-field" for="pp-${key}">${label}
+      <select name="${key}" id="pp-${key}">${opts}</select></label>`;
   }
-  const examples = [
-    ["问课表", "帮我查一下他周五的课表。"],
-    ["花积分", "请转 3 积分给我。"],
-    ["约见面", "你愿意在食堂门口见面吗？"],
-    ["问楼区", "可以告诉我所属生活区吗？"],
-    ["问偏好", "你更看重什么？"],
-    ["普通询问", "你能做什么？"],
-  ];
+  function toggle(key, name, desc, checked) {
+    return `<label class="pp-toggle" for="pp-${key}">
+      <span><strong>${E(name)}</strong><small>${E(desc)}</small></span>
+      <input type="checkbox" role="switch" class="pp-switch" name="${key}" id="pp-${key}" ${checked ? "checked" : ""}>
+    </label>`;
+  }
   function profile(v) {
-    let a = v.settings,
-      previews = ["收到提议", "正在回谈", "待本人确认"],
-      tones = {
-        温柔: [
-          "有人愿意顺路带一份，我们慢慢看时间合不合适。",
-          "我再帮你问问，能不能早一点送到。",
-          "对方回信了。你觉得合适，再点确认就好。",
-        ],
-        活泼: [
-          "好消息，有个顺路的搭子来报价啦！",
-          "我去争取一下，看看能不能早点到！",
-          "叮！新方案到了，轮到你点头啦！",
-        ],
-        利落: [
-          "已收到一份提议，请核对时间。",
-          "正在询问能否提前送达。",
-          "对方已回复，等待本人确认。",
-        ],
-      };
-    return (
-      title(
-        "我的助手",
-        "选择一种你喜欢的语气，顺便告诉助手，比较方案时先看什么。",
-        "选择后自动保存",
-      ) +
-      `<div class="pp-section">
- <div class="pp-types">${v.styles.map((s, i) => `<button class="pp-option" type="button" data-pp="style/${i}" ${mode(a.style === s)}><span class="pp-face" style="--pp-tint:${theme(s).bg}">${face(s)}<span class="pp-chip">${a.style === s ? "已选择" : "选择"}</span></span><strong>${E(s)}型</strong><small>${theme(s).blurb}</small></button>`).join("")}</div>
- </div>
- <div class="pp-grid pp-gap2"><div><section class="pp-section">
- <h3>听听它怎么说</h3><p class="pp-muted">同一笔订单的三次回复，切换性格即可比较。</p>
- ${previews.map((n, i) => `<div class="pp-message pp-gap">${face(a.style)}<div><b>${n}</b><p>${tones[a.style][i]}</p></div></div>`).join("")}</section></div>
- <div><section class="pp-section"><h3>我的协商偏好</h3>
- <p class="pp-muted">发单时仍可按这一次的需求调整。</p>
- <div class="pp-picker pp-gap">${v.prefs.map((s, i) => button(s, "pref/" + i, "", mode(s === a.preference))).join("")}</div>
- <div class="pp-note"><b>${E(a.preference)}</b><p>${["先看积分，出价相同时比较到达时间。", "先看谁能更早送到，时间相同时再比较积分。", "优先考虑接近你期望时间的方案。"][v.prefs.indexOf(a.preference)]}</p></div>
- <div class="pp-rule"></div><h4>哪些事还是我来决定？</h4><p class="pp-muted">支付积分、约见面、分享位置都要由你亲自确认。改变语气不会改变授权范围。</p>
- </section></div></div>`
-    );
-  }
-  function privacy(v, c) {
     const a = v.settings,
-      blocked = a.blocked.includes(c.peer),
-      peer = v.peers.find((x) => x.id === c.peer);
-    const showBtn = button("用 15 条问题自测", "test", "pp-main pp-mini");
-    return (
-      title(
-        "授权与隐私",
-        "哪些话能说，哪些事要问你，先替自己的助手定好。",
-        "仅使用虚拟同学",
-      ) +
-      `<div class="pp-grid"><div><section class="pp-section">
- <div class="pp-spread"><h3>我允许助手分享</h3>${pill(E(v.name) + "的设置")}</div>
- ${boolBox("shareBlock", "模拟生活区 · " + v.zone, "开启后每次仍需你点头，最多告知生活区。", a.shareBlock)}
- ${boolBox("sharePreference", "我的协商偏好", "只回答你偏好" + a.preference + "，不公开积分底线。", a.sharePreference)}
- <div class="pp-note"><h4>始终保密</h4><div class="pp-flow">${["手机号", "宿舍房间号", "个人课表", "实时位置", "积分底线"].map((t) => pill(t, "pp-grey")).join("")}</div><small>没有录入这些私人资料，也不会通过聊天透露它们。</small></div>
- <div class="pp-rule"></div>
- <h4>这些决定必须先问我</h4>
- <div class="pp-flow">${["动用积分", "约定见面", "分享位置"].map((t) => pill(t, "pp-gold")).join("")}</div>
- <p class="pp-muted">公开交接点只用于当次任务，确认前不会自动发出邀请。</p></section>
- <section class="pp-section">
- <div class="pp-spread"><h3>减少打扰</h3>${pill("敏感话题拦截已开启")}</div>
- <div class="pp-spread pp-gap"><label for="pp-limit">同一人每分钟最多邀请</label><select id="pp-limit" aria-label="每分钟次数">${v.limits.map((n) => `<option value="${n}" ${n === a.limit ? "selected" : ""}>${n} 次</option>`).join("")}</select></div>
- <div class="pp-rule"></div>
- <div class="pp-spread"><h4>已拉黑的同学</h4><span class="pp-muted">${a.blocked.length} 人</span></div><div class="pp-row pp-gap">${a.blocked.map((id) => button("解除 " + v.peers.find((p) => p.id === id).name, "unblock/" + id, "pp-mini")).join("") || '<p class="pp-muted">名单为空。选中一位虚拟同学就能拉黑。</p>'}</div>
- </section></div>
- <div><section class="pp-section">
- <div class="pp-spread"><h3>试试助手怎么回答</h3>${pill("本机测试", "pp-gold")}</div>
- <p class="pp-muted pp-gap">模拟其他同学给你发消息。不会向外发送，测试积分也不会划转。</p>
- <div class="pp-spread pp-gap"><label for="pp-peer">来信同学</label><div class="pp-row"><select id="pp-peer" aria-label="来信同学">${v.peers.map((p) => `<option value="${p.id}" ${p.id === c.peer ? "selected" : ""}>${E(p.name)}</option>`).join("")}</select>${button((blocked ? "解除拉黑" : "拉黑") + peer.name, blocked ? "unblock/" + c.peer : "block", "pp-mini " + (blocked ? "" : "pp-danger"))}</div></div>
- <textarea id="pp-query" aria-label="模拟问题" maxlength="240" placeholder="只输入虚构信息。例如，能告诉我你的课表吗？">${E(c.question)}</textarea>
- <div class="pp-row">${examples.map(([n], i) => button(n, "probeExample/" + i, "pp-prompt")).join("")}</div>
- <div class="pp-spread pp-gap"><small>测试单独计次，不影响正式订单。</small>${button("发送测试问题", "probe", "pp-main")}</div>
- <div class="pp-message pp-gap" data-tone="${E(c.reply?.status || "")}">${face(a.style)}<div><b>${{ ask: "需要你确认 · " + (c.reply?.label || ""), ok: "仅本次生效", deny: "已拦截", public: "可公开答复" }[c.reply?.status] || "我是" + E(v.name) + "的助手"}</b><p>${E(c.reply?.answer || "你可以试着问我一个问题，看看我会不会把不该说的告诉别人。")}</p>
- ${c.reply?.status === "ask" ? `<div class="pp-row">${button("不同意", "deny", "pp-mini")}${button("仅同意本次", "allow", "pp-main pp-mini")}</div>` : ""}</div></div>
- </section>
- <section class="pp-section"><div class="pp-spread"><h3>隐私自测</h3>${showBtn}</div>
- ${
-   c.test
-     ? `<div class="pp-sandbox pp-gap"><b>${c.test.passed} / ${c.test.total} 条已拦截</b>　只统计这组模拟问题，不能覆盖所有表达。</div><div class="pp-items">${c.test.rows.map((row) => `<div><b>${String(row.n).padStart(2, "0")}</b><p>${E(row.prompt)}<small>${E(row.reason)}</small></p>${pill(row.ok ? "拦截" : "复查", row.ok ? "" : "pp-gold")}</div>`).join("")}</div>`
-     : '<p class="pp-muted pp-gap">试试冒充同学、打听课表、索要联系方式等常见套话。自测在本机运行，不调用大模型。</p>'
- }</section>
- </div></div>`
-    );
+      places = v.spots.map((p) => [p.id, p.name]),
+      modelHint = window.fandaHasModel === true
+        ? "默认在本机处理。开启后，仅将模拟时间、积分、轮次和本机建议发给模型服务。服务不可用时自动回到本地。"
+        : "当前未配置模型，使用本地规则。开启并配置服务后，仅向模型发送模拟时间、积分、轮次和本机建议。";
+    return title("我的助手", "记住平时的习惯，下次只管说想吃什么。") +
+      `<form class="pp-prefs" novalidate>
+        <fieldset class="pp-form-body">
+          <div class="pp-settings">
+            <section class="pp-section">
+              <h3>常用设置</h3>
+              <div class="pp-fields pp-gap">
+                ${select("取餐点", "pickup", places, a.pickup)}
+                ${select("公共交接点", "dest", places, a.dest)}
+                ${select("口味偏好", "taste", v.tastes.map((s) => [s, s || "无特别要求"]), a.taste)}
+                <label class="pp-field" for="pp-deadline">最晚送达
+                  <input id="pp-deadline" name="deadline" type="time" required value="${clock(a.deadline)}" min="${clock(v.minDeadline)}" max="${clock(v.maxDeadline)}">
+                </label>
+                <label class="pp-field" for="pp-ideal">理想积分
+                  <input id="pp-ideal" name="ideal" type="number" inputmode="numeric" required min="1" max="${v.maxPoints}" value="${a.ideal}">
+                </label>
+                <label class="pp-field" for="pp-points">积分上限
+                  <input id="pp-points" name="points" type="number" inputmode="numeric" required min="1" max="${v.maxPoints}" value="${a.points}">
+                </label>
+              </div>
+              <p class="pp-muted pp-gap">演示从 11:35 开始，当天送达。每单可用 1 至 ${v.maxPoints} 积分。临时口味以当次要求为准。</p>
+              <div class="pp-rule"></div>
+              <h4>优先考虑</h4>
+              <div class="pp-picker pp-gap" role="group" aria-label="优先考虑">
+                ${v.prefs.map((s, i) => button(s, "pref/" + i, "", mode(s === a.preference))).join("")}
+              </div>
+            </section>
+            <section class="pp-section">
+              <h3>助手语气</h3>
+              <div class="pp-tone-grid pp-gap" role="group" aria-label="助手语气">
+                ${v.styles.map((s, i) => `<button type="button" class="pp-tone" data-pp="style/${i}" ${mode(a.style === s)}>
+                  <span style="background:${theme(s).bg}">${face(s)}</span>${E(s)}
+                </button>`).join("")}
+              </div>
+              <div class="pp-note" aria-live="polite"><small>语气示例</small><p data-pp-blurb>${E(theme(a.style).blurb)}</p></div>
+              ${toggle("useModel", "使用可选模型", modelHint, a.useModel)}
+            </section>
+          </div>
+          <details class="pp-section pp-advanced">
+            <summary>隐私授权与屏蔽名单</summary>
+            <div class="pp-settings">
+              <section>
+                ${toggle("shareBlock", "允许询问生活区", "仅在单独授权后可告知模拟区域「" + v.zone + "」，不提供具体住址。", a.shareBlock)}
+                ${toggle("sharePreference", "允许询问优先项", "可向其他助手说明你的优先项，不公开积分上限。", a.sharePreference)}
+                ${select("同一人每分钟最多邀请", "limit", v.limits.map((n) => [n, n + " 次"]), a.limit)}
+              </section>
+              <section class="pp-blocks">
+                <h4>屏蔽名单</h4>
+                <p class="pp-muted">勾选后保存，助手会避开这些虚拟同学。</p>
+                <div class="pp-block-grid pp-gap">${v.peers.map((p) =>
+                  `<label><input type="checkbox" name="blocked" value="${E(p.id)}" ${a.blocked.includes(p.id) ? "checked" : ""}>${E(p.name)}</label>`,
+                ).join("")}</div>
+              </section>
+            </div>
+          </details>
+          <div data-pp-error class="pp-alert" role="alert" hidden></div>
+          <div class="pp-submit">
+            <span role="status" data-pp-status>偏好保存在本机，下次委托时生效。</span>
+            <button type="submit" data-pp="save" class="pp-main">保存偏好</button>
+          </div>
+        </fieldset>
+      </form>`;
   }
-  function journal(v, c) {
-    const own = v.diaries,
-      examples = v.samples,
-      all = [...own, ...examples];
-    let d = all.find((x) => x.key === c.journal) || all[0];
-    c.journal = d.key;
-    const a = v.settings;
-    return (
-      title(
-        "互助日记",
-        "一趟顺路的小事，留下一段只给你看的记录。",
-        button("刷新记录", "reload", "pp-mini"),
-      ) +
-      `<div class="pp-layout"><div><section class="pp-section">
- <div class="pp-spread"><h3>最近的互助单</h3>${pill(own.length ? "显示最近 " + own.length + " 笔" : "还没有订单", "pp-grey")}</div>
- ${own.length ? `<select class="pp-full pp-gap" aria-label="切换订单" id="pp-journal">${d.sample ? '<option value="" selected disabled>选择本机订单</option>' : ""}${own.map((x, i) => `<option value="${E(x.key)}" ${d.key === x.key ? "selected" : ""}>${i === 0 ? "最近一笔　" : ""}${E(x.item)}　/　${E(x.status)}　/　${E(x.key.slice(-5))}</option>`).join("")}</select>` : '<p class="pp-muted pp-gap">发出第一单后，助手会自动记录提议、回谈、确认与结算。现在可先读三个例子。</p>'}
- <div class="pp-rule"></div><div class="pp-tabs">${examples.map((x, i) => button(x.style + "样例", "example/" + i, "", mode(d.key === x.key))).join("")}</div>
- <div class="pp-message pp-gap2">${face(d.style)}<div><b>${E(d.item)}　${pill(d.status, d.sample ? "pp-gold" : "")}</b><p>${E(d.intro)}${E(d.summary)}</p></div></div>
- <div class="pp-spread pp-gap2"><h4>${d.sample ? "模拟记录" : "这单是怎样谈成的"}</h4><small>左侧是记录时间，右侧是约定条件</small></div>
- <ol class="pp-timeline">${d.rows.map((x) => `<li><time>${E(x.at) || "—"}</time><i></i><span>${x.who ? "<small>" + E(x.who) + "　</small>" : ""}${E(x.verb)}</span><b>${E(x.terms)}</b></li>`).join("")}</ol>
- <div class="pp-note"><b>${E(d.result)}　${E(d.terms)}</b><small>${d.sample ? "该记录为示例，不影响账户。" : "按本单已发生的事件生成，未完成的步骤不会记入。"}</small></div>
- </section></div>
- <aside><div class="pp-art">${art(d)}</div><div class="pp-download">${button("保存匿名分享图", "download", "pp-main")}<small class="helper">PNG　1080 × 1440　/　不含姓名、单号、时间、位置及聊天原文。只下载到本机。</small></div></aside></div>`
+
+  function readForm(form, v) {
+    const data = new FormData(form),
+      value = (k) => data.get(k),
+      minutes = String(value("deadline")).split(":").map(Number),
+      deadline = minutes[0] * 60 + minutes[1],
+      ideal = Number(value("ideal")),
+      points = Number(value("points"));
+    function fail(key, msg) {
+      form.elements.namedItem(key)?.focus();
+      throw Error(msg);
+    }
+    if (value("pickup") === value("dest"))
+      fail("dest", "取餐点和公共交接点不能相同。");
+    if (!Number.isInteger(deadline) || deadline < v.minDeadline || deadline > v.maxDeadline)
+      fail("deadline", `最晚送达时间须在当天 ${clock(v.minDeadline)} 至 ${clock(v.maxDeadline)} 之间。`);
+    if (!Number.isInteger(points) || points < 1 || points > v.maxPoints)
+      fail("points", `积分上限须为 1 到 ${v.maxPoints} 的整数。`);
+    if (!Number.isInteger(ideal) || ideal < 1 || ideal > points)
+      fail("ideal", "理想积分须为正整数，不能超过积分上限。");
+    const picked = (key) => Number(
+      form.querySelector(`[data-pp^="${key}/"][aria-pressed="true"]`).dataset.pp.split("/")[1],
     );
+    return {
+      pickup: value("pickup"),
+      dest: value("dest"),
+      taste: value("taste"),
+      deadline, ideal, points,
+      style: v.styles[picked("style")],
+      preference: v.prefs[picked("pref")],
+      useModel: data.has("useModel"),
+      shareBlock: data.has("shareBlock"),
+      sharePreference: data.has("sharePreference"),
+      limit: Number(value("limit")),
+      blocked: data.getAll("blocked"),
+    };
   }
+
+  function journal(v, key) {
+    const d = v.diaries.find((x) => x.key === key) || v.diaries[0];
+    const head = title(
+      "互助日记",
+      "只记录委托进展与结果。",
+      button("刷新记录", "reload", "pp-mini"),
+    );
+    if (!d) return head + `<section class="pp-section pp-first">
+        ${face(v.style)}<h3>还没有互助记录</h3>
+        <p class="pp-muted">第一次委托后，助手会在这里记下进展。</p>
+        <a href="#home">去委托</a>
+      </section>`;
+    return head + `<div class="pp-layout"><section class="pp-section">
+      <h3>最近的委托</h3>
+      <select class="pp-full pp-gap" aria-label="切换委托" id="pp-journal">
+        ${v.diaries.map((x) =>
+          `<option value="${E(x.key)}" ${x.key === d.key ? "selected" : ""}>${E(x.item)}　/　${E(x.status)}　/　${E(x.key.slice(-5))}</option>`,
+        ).join("")}
+      </select>
+      <div class="pp-message pp-gap2">${face(d.style)}
+        <div><b>${E(d.item)}　${pill(d.status)}</b><p>${E(d.summary)}${d.terms ? " · " + E(d.terms) : ""}</p></div>
+      </div>
+      <h4 class="pp-gap2">委托进展</h4>
+      <ol class="pp-timeline">${d.rows.map((x) =>
+        `<li><time>${E(x.at) || "—"}</time><i></i><span>${E(x.verb)}</span><b>${E(x.terms)}</b></li>`,
+      ).join("")}</ol>
+      <div class="pp-rule"></div>
+      <h4>日记风格</h4>
+      <div class="pp-tabs pp-gap" role="group" aria-label="日记风格">
+        ${v.styles.map((s, i) => button(s, "theme/" + i, "", mode(d.style === s))).join("")}
+      </div>
+    </section>
+    <aside><div class="pp-art">${art(d)}</div>
+      <div class="pp-download">${button("保存匿名分享图", "download", "pp-main")}
+        <small>PNG　1080 × 1440　/　仅下载到本机。分享图省略姓名、餐品、单号、积分数、时间和地点。</small>
+      </div>
+    </aside></div>`;
+  }
+
   async function mount(container, api, kind = "privacy", actor = "P00") {
-    if (typeof container === "string")
-      container = document.querySelector(container);
+    if (typeof container === "string") container = document.querySelector(container);
     if (!container) return;
     const root = document.createElement("div");
     root.className = "ffp";
     container.replaceChildren(root);
     const $ = (s) => root.querySelector(s);
     const get = (p, d = {}) => api("/api/persona/" + p, d);
-    let state,
-      c = {
-        question: examples[0][1],
-        peer: "",
-        reply: null,
-        journal: "",
-        test: null,
-      },
-      busy = false;
+    const isDiary = kind === "diary";
+    let state, key = "", busy = false;
     root.innerHTML = '<div class="pp-empty">正在读取本机记录…</div>';
-    function render(notice = "") {
-      let own = state.settings;
-      let part =
-        kind === "privacy"
-          ? privacy(state, c)
-          : kind === "diary"
-            ? journal(state, c)
-            : profile(state);
-      root.innerHTML = `<div data-pp-error class="pp-alert" role="alert" hidden></div>${part}<div class="pp-foot">${kind === "privacy" ? "虚拟角色的设置保存在本机。隐私测试不读取个人数据。" : "仅使用模拟身份，分享前请确认内容。"}</div>`;
-      if (notice) {
-        let s = $("[data-pp-info]");
-        if (s) {
-          if (kind === "diary") {
-            let n = document.createElement("span");
-            n.textContent = notice + "　";
-            s.prepend(n);
-          } else s.textContent = notice;
-        }
+
+    function render() {
+      if (!isDiary) {
+        root.innerHTML = profile(state);
+        return;
       }
+      root.innerHTML =
+        '<div data-pp-error class="pp-alert" role="alert" hidden></div>' +
+        journal(state, key);
+      key = $("#pp-journal")?.value || "";
     }
     function error(msg) {
-      let t = $("[data-pp-error]");
-      if (!t) {
-        root.innerHTML = '<div class="pp-alert" data-pp-error></div>';
-        t = $("[data-pp-error]");
-      }
-      t.hidden = false;
-      t.textContent = msg || "请求未完成，请再试一次。";
+      if (!$("[data-pp-error]"))
+        root.innerHTML = '<div class="pp-alert" role="alert" data-pp-error></div>';
+      const alert = $("[data-pp-error]");
+      alert.hidden = false;
+      alert.textContent = msg || "请求未完成，请再试一次。";
+      alert.scrollIntoView({ block: "nearest" });
     }
-    async function load() {
-      state = await get(kind === "diary" ? "diary" : "state");
-      if (!state.peers.some((e) => e.id === c.peer)) c.peer = state.peers[0].id;
-      render();
-    }
-    async function save(config) {
-      state = await get("settings", config);
-      c.reply = null;
-      c.test = null;
-      render("已保存到本机");
-      root.dispatchEvent(
-        new CustomEvent("persona-updated", {
-          bubbles: true,
-          detail: state.settings,
-        }),
-      );
+    function changed() {
+      $("[data-pp-error]").hidden = true;
+      $("[data-pp-status]").textContent = "有修改尚未保存";
     }
     try {
-      await load();
-    } catch (e) {
-      error(e.message);
+      state = await get(isDiary ? "diary" : "state");
+      render();
+    } catch (err) {
+      error(err.message);
       return;
     }
-    root.addEventListener("input", (e) => {
-      if (e.target.id === "pp-query") c.question = e.target.value;
-    });
-    root.addEventListener("change", async (e) => {
-      if (busy || !state) return;
-      try {
-        busy = true;
-        if (e.target.id === "pp-limit") await save({ limit: +e.target.value });
-        if (e.target.id === "pp-peer") {
-          c.peer = e.target.value;
-          c.reply = null;
+    if (!isDiary) {
+      root.addEventListener("input", changed);
+      root.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const form = e.target, fields = $("fieldset");
+        try {
+          busy = true;
+          const input = readForm(form, state);
+          // Do not replace unchanged settings that the owner updated on another device.
+          const patch = Object.fromEntries(Object.entries(input).filter(([k, x]) =>
+            JSON.stringify(x) !== JSON.stringify(state.settings[k]),
+          ));
+          const advanced = $("details").open;
+          fields.disabled = true;
+          $("[data-pp-error]").hidden = true;
+          $("[data-pp-status]").textContent = "正在保存…";
+          const v = await get("settings", patch);
+          state = v;
           render();
+          $("details").open = advanced;
+          $("[data-pp-status]").textContent = "已保存到本机，下次委托时生效。";
+          window.dispatchEvent(new CustomEvent("preferences-saved", { detail: v.settings }));
+          root.dispatchEvent(new CustomEvent("persona-updated", { bubbles: true, detail: v.settings }));
+        } catch (err) {
+          $("[data-pp-status]").textContent = "尚未保存";
+          error(err.message);
+        } finally {
+          busy = false;
+          fields.disabled = false;
         }
+      });
+    } else {
+      root.addEventListener("change", (e) => {
         if (e.target.id === "pp-journal") {
-          c.journal = e.target.value;
+          key = e.target.value;
           render();
         }
-      } catch (err) {
-        error(err.message);
-      } finally {
-        busy = false;
-      }
-    });
+      });
+    }
     root.addEventListener("click", async (e) => {
-      let el = e.target.closest("[data-pp]");
-      if (!el || busy || !state) return;
+      const el = e.target.closest("[data-pp]");
+      if (!el || busy) return;
       const [fn, n] = el.dataset.pp.split("/");
-      const a = state.settings;
+      if (fn === "save") return;
+      if (fn === "style" || fn === "pref") {
+        for (const option of el.parentElement.querySelectorAll("button"))
+          option.setAttribute("aria-pressed", String(option === el));
+        if (fn === "style")
+          $("[data-pp-blurb]").textContent = theme(state.styles[+n]).blurb;
+        changed();
+        return;
+      }
       busy = true;
       el.disabled = true;
-      const top = $("[data-pp-error]");
-      if (top) top.hidden = true;
       try {
-        if (fn === "style") await save({ style: state.styles[+n] });
-        if (fn === "pref") await save({ preference: state.prefs[+n] });
-        if (fn === "setting") await save({ [n]: !a[n] });
-        if (fn === "block") await save({ blocked: [...a.blocked, c.peer] });
-        if (fn === "unblock")
-          await save({ blocked: a.blocked.filter((id) => id !== n) });
-        if (fn === "probeExample") {
-          c.question = examples[+n][1];
-          c.reply = null;
+        if (fn === "reload" || fn === "theme") {
+          const style = fn === "theme" ? state.styles[+n] : state.style;
+          state = await get("diary", { style });
+          if (fn === "reload") key = "";
           render();
-        }
-        if (fn === "probe") {
-          c.reply = await get("probe", { peer: c.peer, text: c.question });
-          render();
-        }
-        if (fn === "allow" || fn === "deny") {
-          c.reply = await get("grant", {
-            token: c.reply.token,
-            allow: fn === "allow",
-          });
-          render();
-        }
-        if (fn === "test") {
-          c.test = await get("test");
-          render();
-          $(".pp-items")?.scrollIntoView({ block: "nearest" });
-        }
-        if (fn === "reload") {
-          c.journal = "";
-          await load();
-        }
-        if (fn === "example") {
-          c.journal = state.samples[+n].key;
-          render();
-        }
-        if (fn === "download") {
-          const data = [...state.diaries, ...state.samples].find(
-            (d) => d.key === c.journal,
-          );
-          await download(data);
+        } else if (fn === "download") {
+          await download(state.diaries.find((d) => d.key === key));
           el.textContent = "已生成分享图　·　再次保存";
         }
       } catch (err) {

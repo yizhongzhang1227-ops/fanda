@@ -130,7 +130,7 @@
       remaining,
       focus = "P00",
       risk = "pair",
-      scopeView = location.pathname === "/mobile" ? "mine" : "lab",
+      scopeView = "mine",
       page = 0,
       selected = "all",
       viewer = "P00",

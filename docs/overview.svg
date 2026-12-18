@@ -8,7 +8,7 @@
     <path d="M81 120H1070" stroke="#98c4a7" stroke-width="3" stroke-dasharray="5 8"/>
     <g fill="#ffcf6c"><circle cx="81" cy="120" r="22"/><circle cx="354" cy="120" r="22"/><circle cx="633" cy="120" r="22"/><circle cx="913" cy="120" r="22"/></g>
     <g font-size="20" text-anchor="middle" font-weight="700" fill="#0f432e"><text x="81" y="127">1</text><text x="354" y="127">2</text><text x="633" y="127">3</text><text x="913" y="127">4</text></g>
-    <g font-size="24" font-weight="650"><text x="54" y="191">说出需求</text><text x="328" y="191">寻找顺路的人</text><text x="606" y="191">两边分别点头</text><text x="887" y="191">收餐后放款</text></g>
-    <g font-size="18" fill="#d2eadb"><text x="54" y="230">时间、地点和积分上限</text><text x="328" y="230">每轮最多邀请 3 位同学</text><text x="606" y="230">助手提议，本人决定</text><text x="887" y="230">退回差额，双方互评</text></g>
+    <g font-size="24" font-weight="650"><text x="54" y="191">说出餐品</text><text x="328" y="191">豚豚自动找人</text><text x="606" y="191">两边分别点头</text><text x="887" y="191">收餐后放款</text></g>
+    <g font-size="18" fill="#d2eadb"><text x="54" y="230">按保存的偏好补齐委托</text><text x="328" y="230">每批最多联系 3 个助手</text><text x="606" y="230">只看一份交接安排</text><text x="887" y="230">退回差额，双方互评</text></g>
   </g>
 </svg>

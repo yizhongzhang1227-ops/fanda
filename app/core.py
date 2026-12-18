@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -27,15 +28,15 @@ def data_home():
     import sys
 
     if sys.platform == "darwin":
-        return Path.home() / "Library/Application Support/FandaCommunity"
+        return Path.home() / "Library/Application Support/FandaPersonal"
     if os.name == "nt":
         return (
             Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
-            / "FandaCommunity"
+            / "FandaPersonal"
         )
     return (
         Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
-        / "fanda-community"
+        / "fanda-personal"
     )
 
 
@@ -46,7 +47,7 @@ buyer = "P00"
 names = {"P%02d" % i: n for i, n in enumerate(llm.NAMES)}
 spots = {s["id"]: s["name"] for s in whu.spots()}
 stages = {
-    "talk": "助手协商中",
+    "talk": "豚豚正在匹配",
     "options": "等接单方确认",
     "review": "等小满确认",
     "delivery": "取餐途中",
@@ -59,6 +60,7 @@ stages = {
 }
 TERMINAL = {"done", "expired", "cancelled"}
 OPEN = {"talk", "options", "review"}
+INVITE_SECONDS = 90
 FIELDS = ["start", "end", "freeStart", "freeEnd", "minPoints", "maxDetour", "willing"]
 
 
@@ -111,13 +113,32 @@ def setup():
         )
         trust.init(db)
         persona.init(db)
+        # 按旧版的默认值一次性建档。保留已有的个人设置，包括接单意愿为零的档案。
+        for pid in names:
+            if pid == buyer:
+                continue
+            if not db.execute(
+                "select 1 from fd_profile where pid=?", (pid,)
+            ).fetchone():
+                p = person(db, pid)
+                db.execute(
+                    "insert into fd_profile values(?,?)",
+                    (pid, encode({k: p[k] for k in [*FIELDS, "style"]})),
+                )
         o = last(db)
-        if o and o["state"] == "talk":
-            o["state"] = "options"
-            o["run"] = ""
-            o["issue"] = "上次服务中断，已保留报价，可选一位本人处理或重谈。"
+        if expired(o):
+            expire(db)
+        elif o and (
+            o["state"] == "talk"
+            or (o["state"] == "options" and not o.get("offerExpires"))
+        ):
+            # 旧版 options 中的 chosen 只是建议。未获同意时重新整理本批，不重扣积分。
+            o["offers"] = {}
+            resume(db, o)
             save(db, o)
-        expire(db)
+        else:
+            # 已确认的订单不重新选择，仍然沿用双方确认的条件。
+            expire(db)
 
 
 def person(db, pid):
@@ -199,7 +220,13 @@ def putdraft(db, key, data):
 
 def draft(db, key="main"):
     row = db.execute("select * from fd_drafts where key=?", (key,)).fetchone()
-    return {"stamp": row[1], "value": json.loads(row[2])} if row else None
+    if not row:
+        return None
+    v = json.loads(row[2])
+    brief = v.get("brief") if isinstance(v, dict) else None
+    if not isinstance(brief, str):
+        return None
+    return {"stamp": row[1], "value": {"brief": brief[:160]}}
 
 
 def last(db, oid=None):
@@ -211,6 +238,62 @@ def last(db, oid=None):
         ).fetchone()
     )
     return json.loads(r[0]) if r else None
+
+
+def public_order(o, pid):
+    """只向当前受邀人和发起人提供办理本单所需的结果。"""
+    if not o:
+        return None
+    peer = o.get("chosen")
+    guest = pid != buyer
+    if guest and (
+        pid not in names
+        or pid != peer
+        or not o.get("deal")
+        or o["state"] == "talk"
+        or expired(o)
+        or invitation_due(o)
+    ):
+        return None
+    out = {k: o[k] for k in ("id", "rev", "state", "created", "expires", "updated")}
+    fields = [
+        "item",
+        "pickup",
+        "dest",
+        "fromName",
+        "toName",
+        "now",
+        "deadline",
+        "points",
+    ]
+    if not guest:
+        fields.append("pref")
+    out["task"] = {k: o["task"][k] for k in fields}
+    visible = bool(
+        peer and o.get("deal") and (guest or o["state"] not in ("talk", "options"))
+    )
+    out["chosen"] = peer if visible else None
+    out["deal"] = (
+        {k: o["deal"][k] for k in ("when", "points", "place", "dest")}
+        if visible
+        else None
+    )
+    if guest and visible:
+        # 对方只获知自己的应收积分，发起人的冻结上限始终保密。
+        out["task"]["points"] = out["deal"]["points"]
+        p = participant(o, pid)
+        if p:
+            out["estimate"] = p["detour"]
+    if o["state"] == "options" and o.get("offerExpires"):
+        out["offerExpires"] = o["offerExpires"]
+    if o.get("reason") and o["state"] in ("cancelled", "expired"):
+        out["reason"] = o["reason"]
+    out["ratings"] = {
+        actor: {k: v[k] for k in ("stars", "note") if k in v}
+        for actor, v in o["ratings"].items()
+        if actor in (buyer, peer) and (actor == pid or o["state"] == "done")
+    }
+    return out
 
 
 def save(db, o):
@@ -261,11 +344,6 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
     o["messages"].append(rec)
     diary = {
         "PUBLISH": "posted",
-        "SHORTLIST": "shortlist",
-        "DECLINE": "declined",
-        "OFFER": "offer",
-        "COUNTER": "counter",
-        "INTENT": "intent",
         "LOCK": "confirmed",
         "PROPOSED": "accepted",
         "DROPOFF": "delivered",
@@ -277,7 +355,13 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
     if typ == "CANCEL" and o["state"] == "expired":
         diary = "expired"
     if diary:
-        for p in [buyer] + ([peer] if peer and peer != buyer else []):
+        # 私人日记只保留已授权的里程碑。评分在双方互评前仅写评价人自己的记录。
+        owners = (
+            [src]
+            if typ == "REVIEW"
+            else [buyer] + ([peer] if peer and peer != buyer else [])
+        )
+        for p in owners:
             persona.record(
                 db,
                 p,
@@ -285,7 +369,11 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
                 dict(
                     type=diary,
                     item=t["item"],
-                    points=data.get("points", t["ideal"]),
+                    points=(
+                        data.get("points", t["ideal"])
+                        if p == buyer
+                        else (o.get("deal") or {}).get("points")
+                    ),
                     when=data.get("when", llm.clock(t["deadline"])),
                     at=nowtime()[:5],
                     detail=data.get("say", "")[:72],
@@ -303,7 +391,11 @@ def expired(o):
 
 def cancel(db, o, why, ex=False):
     trust.refund(db, o["id"])
-    o.update(state="expired" if ex else "cancelled", run="")
+    if o["state"] in ("talk", "options"):
+        o.update(chosen=None, deal=None)
+    o.update(
+        state="expired" if ex else "cancelled", run="", offerExpires=None, reason=why
+    )
     event(
         db,
         o,
@@ -316,10 +408,29 @@ def cancel(db, o, why, ex=False):
     save(db, o)
 
 
+def invitation_due(o):
+    return bool(
+        o and o["state"] == "options" and stamp() >= (o.get("offerExpires") or 0)
+    )
+
+
 def expire(db):
     o = last(db)
     if expired(o):
-        cancel(db, o, "超时无人完成接单，冻结积分原路退回。", True)
+        cancel(db, o, "委托到期，双方未完成确认，冻结积分已退回。", True)
+    elif invitation_due(o):
+        event(
+            db,
+            o,
+            "TIMEOUT",
+            "router",
+            buyer,
+            {"say": "本次邀请到期，继续匹配。"},
+            "系统",
+        )
+        next_peer(db, o, o["chosen"])
+        save(db, o)
+        return o if o["state"] == "talk" else None
 
 
 def clockwork():
@@ -327,10 +438,17 @@ def clockwork():
         time.sleep(2)
         try:
             with session(False) as db:
-                due = expired(last(db))
-            if due:
+                o = last(db)
+            if expired(o) or invitation_due(o):
                 with session() as db:
-                    expire(db)
+                    resumed = expire(db)
+                if resumed:
+                    # 模型等待不应阻塞订单到期退款。
+                    threading.Thread(
+                        target=run_job,
+                        args=(resumed["id"], resumed["run"]),
+                        daemon=True,
+                    ).start()
         except Exception:
             traceback.print_exc()
 
@@ -361,7 +479,7 @@ def check_item(s):
 def task(db, d):
     ok(
         all(d.get(k) is True for k in ("payOK", "placeOK", "meetOK")),
-        "请本人逐一授权积分冻结、公开交接点和会面协商。",
+        "请本人确认本次积分冻结、公共交接点和见面邀请。",
     )
     f = d.get("pickup")
     to = d.get("dest")
@@ -374,8 +492,8 @@ def task(db, d):
     cap = integer(d, "points", 1, 50)
     ideal = integer(d, "ideal", 1, cap)
     ok(d.get("pref") in llm.PREF, "偏好选项无效")
-    ok(d.get("mode") in ["model", "local"], "请选择协商模式")
-    ok(d["mode"] == "local" or llm.READY, "模型暂未配置，可使用本地协商。")
+    ok(d.get("mode") in ["model", "local"], "请选择助手模式")
+    ok(d["mode"] == "local" or llm.READY, "模型暂未配置，可使用本地助手。")
     return dict(
         item=item,
         pickup=f,
@@ -396,12 +514,13 @@ def task(db, d):
 
 def rank(db, t, omit=()):
     rows = []
+    blocked = persona.settings(db, buyer)["blocked"]
     for p in people(db):
         if p["id"] in omit:
             continue
         if not guard(db, p["id"], buyer, t["item"])["ok"]:
             continue
-        if p["id"] in persona.settings(db, buyer)["blocked"]:
+        if p["id"] in blocked:
             continue
         v = whu.evaluate(p, t)
         if (
@@ -411,13 +530,14 @@ def rank(db, t, omit=()):
             and p["minPoints"] <= t["points"]
         ):
             rows.append({**p, **v})
-    rows.sort(key=lambda x: (-x["score"], x["detour"], x["id"]))
+    rows.sort(key=lambda p: bargain.priority(t, p))
     return rows
 
 
-def prepare(db, o):
+def prepare(db, o, rows=None):
     t = o["task"]
-    rows = rank(db, t, o["asked"])
+    if rows is None:
+        rows = rank(db, t, o["asked"])
     out = []
     for p in rows:
         if guard(db, p["id"], buyer, t["item"], True)["ok"]:
@@ -431,6 +551,7 @@ def prepare(db, o):
         chosen=None,
         deal=None,
         rejected=[],
+        offerExpires=None,
         issue="",
         batch=o["batch"] + 1,
     )
@@ -448,11 +569,7 @@ def prepare(db, o):
         "本机预筛",
     )
     if not out:
-        o.update(
-            run="",
-            state="options",
-            issue="没有更多合适的同学。可取消退款，调整时间或积分再发。",
-        )
+        cancel(db, o, "本轮没有人能接下委托，冻结积分已全额退回。")
         return
     for p in out:
         o["asked"].append(p["id"])
@@ -491,6 +608,11 @@ def launch(db, d):
     )
     if d.get("request"):
         o["request"] = str(d["request"])[:50]
+    rows = rank(db, t)
+    ok(
+        rows,
+        "暂时没有合适的顺路同学，积分未扣。可以稍后再试，或调整时间和取餐点。",
+    )
     trust.hold(db, o["id"], buyer, t["points"])
     event(
         db,
@@ -507,8 +629,7 @@ def launch(db, d):
         },
         "本人",
     )
-    prepare(db, o)
-    ok(o["pool"], "这次没有符合路线和授权的同学。积分未扣，请放宽时限或换个取餐点。")
+    prepare(db, o, rows)
     save(db, o)
     db.execute("delete from fd_drafts where key=?", ("main",))
     return o
@@ -522,6 +643,42 @@ def live(o, oid, run):
         and o["state"] == "talk"
         and not expired(o)
     )
+
+
+def participant(o, pid):
+    return next((p for p in o["pool"] if p["id"] == pid), None)
+
+
+def current_profile(db, o, pid):
+    """发布后档案或黑名单可能有变化。再次核实，不重复消耗邀请配额。"""
+    t = o["task"]
+    if (
+        not ongoing(db, pid, buyer, t["item"])["ok"]
+        or pid in persona.settings(db, buyer)["blocked"]
+    ):
+        return None
+    p = person(db, pid)
+    v = whu.evaluate(p, t)
+    return {**p, **v} if v["eligible"] else None
+
+
+def resume(db, o):
+    o.update(chosen=None, deal=None, offerExpires=None)
+    pool = []
+    for p in o["pool"]:
+        if p["id"] not in o["rejected"]:
+            fresh = current_profile(db, o, p["id"])
+            if fresh:
+                pool.append(fresh)
+    if pool:
+        o.update(pool=pool, state="talk", run=secrets.token_hex(8))
+    else:
+        prepare(db, o)
+
+
+def next_peer(db, o, pid):
+    o["rejected"].append(pid)
+    resume(db, o)
 
 
 def run_job(oid, run):
@@ -539,47 +696,83 @@ def run_job(oid, run):
                 not ongoing(db, dst, src, data["say"])["ok"]
                 or peer in persona.settings(db, buyer)["blocked"]
             ):
-                data = {**data, "say": "已拦截敏感内容，请以结构化提议为准。"}
+                data = {**data, "say": "只保留可行的结构化方案。"}
             if typ in ("OFFER", "INTENT"):
                 o["offers"][src] = dict(data)
             event(db, o, typ, src, dst, data, source, roundno)
             save(db, o)
 
-    try:
-        with session(False) as db:
-            o = last(db)
+    # 先在事务中认领这一轮。重复启动、迟到的模型回复都不得覆盖新一轮。
+    with session() as db:
+        o = last(db)
         if not live(o, oid, run):
             return
-        peer, v = bargain.run(o["task"], o["pool"], emit, valid)
-        with session() as db:
-            o = last(db)
-            if live(o, oid, run):
-                o.update(chosen=peer, run="", state="options")
-                save(db, o)
-    except InterruptedError:
-        pass
-    except Exception:
-        traceback.print_exc()
-        with session() as db:
-            o = last(db)
-            if live(o, oid, run):
+        run = secrets.token_hex(8)
+        o["run"] = run
+        save(db, o)
+    while live(o, oid, run):
+        try:
+            peer, v = bargain.run(o["task"], o["pool"], emit, valid, o["offers"])
+            with session() as db:
+                o = last(db)
+                if not live(o, oid, run):
+                    return
+                fresh = current_profile(db, o, peer)
+                if not fresh or fresh != participant(o, peer):
+                    next_peer(db, o, peer)
+                    save(db, o)
+                    run = o["run"]
+                    continue
+                offer = bargain.checked(v, fresh, o["task"])
+                deal = dict(
+                    bargain.terms(offer),
+                    dest=o["task"]["dest"],
+                    place=o["task"]["toName"],
+                )
+                ttl = min(INVITE_SECONDS, max(8, (o["expires"] - o["created"]) // 3))
                 o.update(
-                    state="options",
+                    chosen=peer,
+                    deal=deal,
                     run="",
-                    issue="协商被打断。保留当前报价，可由双方本人继续。",
+                    state="options",
+                    offerExpires=min(stamp() + ttl, o["expires"]),
                 )
                 save(db, o)
+                return
+        except InterruptedError:
+            if not valid():
+                return
+        except Exception:
+            traceback.print_exc()
+        with session() as db:
+            o = last(db)
+            if not live(o, oid, run):
+                return
+            if o["task"]["mode"] == "model":
+                o["task"]["mode"] = "local"
+                o["offers"] = {}
+                save(db, o)
+            else:
+                cancel(db, o, "本次匹配未能完成，冻结积分已全额退回。")
+                return
 
 
-def participant(o, pid):
-    return next((p for p in o["pool"] if p["id"] == pid), None)
-
-
-def next_peer(db, o, pid):
-    o["rejected"].append(pid)
-    o.update(state="options", deal=None, chosen=None)
-    if all(p["id"] in o["rejected"] for p in o["pool"]):
-        prepare(db, o)
+def check_deal(db, o, d):
+    deal, t = o["deal"], o["task"]
+    peer = o["chosen"]
+    p = current_profile(db, o, peer)
+    ok(p, "当前行程或授权已变化，本次确认未生效。")
+    bargain.checked({**deal, "say": "确认条件"}, p, t)
+    ok(deal["dest"] == t["dest"] and deal["place"] == t["toName"], "交接点不一致。")
+    # 拒绝旧版页面对协议条款的编辑。前端只需发送本人确认。
+    expected = dict(deal, at=llm.minutes(deal["when"]), chosen=peer, peer=peer)
+    ok(
+        all(
+            k not in d or type(d[k]) == type(v) and d[k] == v
+            for k, v in expected.items()
+        ),
+        "只能确认助手拟定的条件，无法修改或换人。",
+    )
 
 
 def finish(db, o, amt):
@@ -605,77 +798,50 @@ def finish(db, o, amt):
 def mutate(db, d, actor, admin=False):
     o = last(db)
     ok(o and o["id"] == d.get("oid"), "订单已更换，请刷新。")
-    ok(d.get("rev") == o["rev"], "进度刚刚更新，请按最新状态再试。")
+    # 两方在同一版本分别评价，另一人的提交不改变本人可见内容。
+    parallel_rating = (
+        d.get("action") == "rate"
+        and o["state"] == "rate"
+        and len(o["ratings"]) == 1
+        and actor not in o["ratings"]
+        and d.get("rev") == o["rev"] - 1
+    )
+    ok(
+        type(d.get("rev")) is int and (d["rev"] == o["rev"] or parallel_rating),
+        "进度刚刚更新，请按最新状态再试。",
+    )
+    ok(actor in names, "无此角色。")
     t = o["task"]
     st = o["state"]
     act = d.get("action")
     peer = o.get("chosen")
     oid = o["id"]
     ok(not expired(o), "已超时，稍后自动退回。")
-    p = participant(o, actor)
     if act == "cancel" and actor == buyer and st in OPEN:
         cancel(db, o, "小满撤回，已全额退回。")
         return o
-    if act == "manual" and actor == buyer and st == "talk":
-        o.update(state="options", run="", issue="已暂停模型回谈，请接单方本人核对。")
-    elif act == "retry" and actor == buyer and st == "options" and o["pool"]:
-        ok(not o["rejected"], "已有同学婉拒，请继续联系本轮其他同学。")
-        o.update(
-            state="talk", run=secrets.token_hex(6), offers={}, issue="", chosen=None
-        )
-    elif act == "pass" and st == "options" and p and actor not in o["rejected"]:
+    ok(not invitation_due(o), "本次邀请已过期，豚豚会继续寻找。")
+    if act == "pass" and st == "options" and actor == peer:
         event(
             db, o, "DECLINE", actor, buyer, {"say": "这一趟不方便，我先婉拒。"}, "本人"
         )
         next_peer(db, o, actor)
-    elif act == "propose" and st == "options" and p and actor not in o["rejected"]:
+    elif act == "propose" and st == "options" and actor == peer:
         ok(d.get("confirm") is True, "请接单方本人确认时间、积分及公开交接点。")
-        ok(
-            ongoing(db, actor, buyer, t["item"])["ok"]
-            and actor not in persona.settings(db, buyer)["blocked"],
-            "当前授权不允许此笔接单。",
-        )
-        amount = integer(d, "points", p["minPoints"], t["points"])
-        at = integer(
-            d,
-            "at",
-            bargain.low_time(t, p),
-            min(t["deadline"], p["freeEnd"] - 1, p.get("latest", 1440)),
-        )
-        deal = {
-            "points": amount,
-            "when": llm.clock(at),
-            "dest": t["dest"],
-            "place": t["toName"],
-        }
-        o.update(state="review", chosen=actor, deal=deal)
+        check_deal(db, o, d)
+        o.update(state="review", offerExpires=None)
         event(
             db,
             o,
             "PROPOSED",
             actor,
             buyer,
-            {**deal, "say": "我已核对取餐和交接条件，请小满确认。"},
+            {**o["deal"], "say": "我已核对取餐和交接条件，请小满确认。"},
             "本人",
         )
-    elif act == "reject" and st == "review" and actor == buyer:
-        event(
-            db,
-            o,
-            "DECLINE",
-            buyer,
-            peer,
-            {"say": "小满未接受提议，请换一位同学。"},
-            "本人",
-        )
-        next_peer(db, o, peer)
     elif act == "lock" and st == "review" and actor == buyer:
         ok(d.get("confirm") is True, "小满需确认最后条件。")
-        ok(
-            ongoing(db, peer, buyer, t["item"])["ok"]
-            and peer not in persona.settings(db, buyer)["blocked"],
-            "授权变化，建议取消退款。",
-        )
+        check_deal(db, o, d)
         o["state"] = "delivery"
         event(
             db,
@@ -726,7 +892,7 @@ def mutate(db, d, actor, admin=False):
         )
         if act == "resolve_refund":
             trust.refund(db, oid)
-            o.update(state="cancelled")
+            o.update(state="cancelled", reason="裁定退回，已全额退款。")
             event(
                 db,
                 o,

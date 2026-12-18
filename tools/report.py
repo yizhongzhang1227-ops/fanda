@@ -1,23 +1,20 @@
-"""Create two local, read-only diagnostic pages for the most recent demo order.
+"""Read-only developer snapshots of a local demo order and its ledger.
 
-Usage: python3 tools/report.py . The files are private local reports and
-are not part of the public repository. No extra server or endpoint is opened.
+python3 tools/report.py --db /path/to/campus.sqlite3 [--out reports]
+The service need not be running. These pages are private diagnostic files.
 """
 
+import argparse
 import html
 import json
 import os
 import sqlite3
-import sys
-from datetime import datetime
-from http.client import HTTPConnection
-from pathlib import Path
+import tempfile
 from contextlib import closing
+from datetime import datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "app"))
-import core
-import fanda
 
 SQL = """SELECT id, event, who, delta_a, delta_l, after_a, after_l
 FROM tr_ledger WHERE oid = ? ORDER BY id;"""
@@ -27,21 +24,30 @@ def escape(value):
     return html.escape(str(value))
 
 
-def read_api():
-    with closing(HTTPConnection("127.0.0.1", fanda.PORT, timeout=5)) as c:
-        c.request(
-            "POST",
-            "/api/state",
-            b"{}",
-            {"Origin": fanda.ORIGIN, "X-FD": "3", "Content-Type": "application/json"},
-        )
-        r = c.getresponse()
-        if r.status != 200:
-            raise RuntimeError(f"POST /api/state returned {r.status}")
-        s = json.load(r)
-        if not s.get("order"):
-            raise RuntimeError("请先在本机发起一笔虚拟互助。")
-        return s["order"], r.status
+def read_snapshot(database):
+    """The order and ledger must refer to the same committed revision."""
+    if not database.is_file():
+        raise ValueError("找不到本机演示库，请检查 --db 指定的文件。")
+    uri = database.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN")
+        row = db.execute(
+            "SELECT oid, data FROM fd_orders ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        if not row:
+            raise ValueError("演示库中还没有订单。")
+        order = json.loads(row["data"])
+        if order["id"] != row["oid"]:
+            raise ValueError("订单编号不一致，请检查演示库。")
+        oid = (row["oid"],)
+        deal = db.execute(
+            "SELECT cap, paid, status FROM tr_deal WHERE oid=?", oid
+        ).fetchone()
+        rows = db.execute(SQL, oid).fetchall()
+        if not deal or not rows:
+            raise ValueError("缺少订单对应的冻结记录或积分流水，无法核对。")
+        return order, deal, rows
 
 
 def table(columns, rows):
@@ -65,16 +71,20 @@ def page(which, order, title, summary, body):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>饭搭 · {title}</title><style>{style}</style>
     <header><nav><div><b>饭搭</b>  Fanda　 /　 后端检查</div>
-    <div><a class="{"on" if which == "api" else ""}" href="api.html">订单接口</a>
+    <div><a class="{"on" if which == "api" else ""}" href="api.html">订单快照</a>
     <a class="{"on" if which == "ledger" else ""}" href="ledger.html">积分账本</a></div><span>只读快照　 ·　 {now}</span></nav></header>
     <main><div class="row"><h1>{title}</h1><code>{escape(n)}</code></div>
     <section class="cards">{cards}</section>{body}
-    <footer>虚拟校园演示　 /　 由本机服务和 SQLite 生成　　 ·　　 不含配对凭证、联系方式和评价原文</footer></main></html>"""
+    <footer>虚拟校园演示　 /　 仅供开发调试 · 数据来自指定的本机 SQLite 文件　　 ·　　 不含配对凭证、联系方式和评价原文</footer></main></html>"""
 
 
-def api_report(o, status):
+def order_report(o):
     events = o["messages"]
     kinds = {
+        "PUBLISH",
+        "INVITE",
+        "DECLINE",
+        "TIMEOUT",
         "OFFER",
         "SHORTLIST",
         "COUNTER",
@@ -107,34 +117,19 @@ def api_report(o, status):
         {"order": {k: o.get(k) for k in fields}}, ensure_ascii=False, indent=2
     )
     summary = [
-        ("订单状态", core.stages.get(o["state"], o["state"])),
+        ("订单状态", o["state"]),
         ("已邀请", len(o["asked"])),
-        ("回谈轮次", sum(m["type"] == "COUNTER" for m in events)),
+        ("回谈次数", sum(m["type"] == "COUNTER" for m in events)),
         ("消息总数", len(events)),
     ]
-    body = f"""<div class="cols"><section><h2>协商与履约事件 <span>最近 {len(rows)} 条关键事件</span></h2>{view}</section>
-    <section><h2><code>POST /api/state</code><i>{status} OK</i></h2><p>响应字段节选</p>
-    <pre>{escape(raw)}</pre><p>每次状态变更都会更新 rev，旧版本操作会被拒绝。</p></section></div>"""
-    return page("api", o, "订单与消息记录", summary, body)
+    body = f"""<div class="cols"><section><h2>本机事件摘要 <span>最近 {len(rows)} 条关键事件</span></h2>{view}</section>
+    <section><h2>订单存档节选 <i>SQLite · fd_orders</i></h2>
+    <pre>{escape(raw)}</pre><p>本页从指定的本机演示库只读生成，仅供开发者核对。</p>
+    <p>用户接口不下发助手协商过程。这里列出的内部字段和事件仅来自本机存档。</p></section></div>"""
+    return page("api", o, "本机订单快照", summary, body)
 
 
-def ledger_report(o):
-    if not core.DB.is_file():
-        raise RuntimeError("找不到当前服务的数据库，请核对 FD3_DATA。")
-    with closing(
-        sqlite3.connect(core.DB.resolve().as_uri() + "?mode=ro", uri=True)
-    ) as c:
-        c.row_factory = sqlite3.Row
-        c.execute("BEGIN")
-        oid = (o["id"],)
-        r = c.execute("SELECT data FROM fd_orders WHERE oid=?", oid).fetchone()
-        if not r or json.loads(r[0])["rev"] != o["rev"]:
-            raise RuntimeError("订单已更新或不是同一数据库，请稍后重新运行。")
-        deal = c.execute(
-            "SELECT cap,paid,status FROM tr_deal WHERE oid=?", oid
-        ).fetchone()
-        rows = c.execute(SQL, oid).fetchall()
-
+def ledger_report(o, deal, rows):
     def delta(x):
         return f"{x:+}" if x else "0"
 
@@ -171,16 +166,32 @@ def ledger_report(o):
 
 
 def main():
-    o, status = read_api()
-    out = ROOT / "reports"
-    out.mkdir(mode=0o700, exist_ok=True)
-    for file, content in [
-        ("api.html", api_report(o, status)),
-        ("ledger.html", ledger_report(o)),
-    ]:
-        p = out / file
-        p.write_text(content, encoding="utf-8")
-        print(p)
+    parser = argparse.ArgumentParser(description="从本机演示库只读生成两份调试快照。")
+    parser.add_argument("--db", required=True, type=Path, help="演示库 campus.sqlite3 文件")
+    parser.add_argument("--out", default=ROOT / "reports", type=Path, help="本地输出目录")
+    args = parser.parse_args()
+    database = args.db.expanduser().resolve()
+    out = args.out.expanduser()
+    try:
+        o, deal, rows = read_snapshot(database)
+        pages = [
+            (out / "api.html", order_report(o)),
+            (out / "ledger.html", ledger_report(o, deal, rows)),
+        ]
+        if any(path.resolve() == database for path, _ in pages):
+            parser.error("输出文件与演示库重名，请更换 --out 目录。")
+        out.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Stage both pages privately before replacing an earlier snapshot.
+        with tempfile.TemporaryDirectory(dir=out) as staging:
+            for path, content in pages:
+                temp = Path(staging) / path.name
+                temp.write_text(content, encoding="utf-8")
+                temp.chmod(0o600)
+            for path, _ in pages:
+                os.replace(Path(staging) / path.name, path)
+                print(path)
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
+        parser.error("无法生成本机快照，%s" % exc)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,388 @@
+.onegrid,
+.ordergrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  margin: auto;
+  align-items: start;
+  max-width: 1160px;
+}
+.onegrid > *,
+.ordergrid > * {
+  min-width: 0;
+}
+.ordergrid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+}
+.onegrid .request,
+.ordergrid #order {
+  padding: 28px 32px;
+}
+.onegrid .fd-poster {
+  box-shadow: 0 10px 40px #9665130e;
+}
+.tuntun {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--fdg);
+  font-weight: 650;
+  font-size: 15px;
+}
+.tuntun img {
+  width: 29px;
+  height: 29px;
+}
+.fd-core .request h1,
+#order h1,
+.onegrid h1 {
+  margin-top: 18px;
+}
+.request .fd-desc {
+  margin-bottom: 12px;
+}
+.fd-core .request textarea#brief {
+  min-height: 76px;
+  line-height: 1.55;
+  font-size: 18px;
+  font-weight: 550;
+  resize: vertical;
+  display: block;
+  padding: 13px 14px;
+  background: #fbfcf8;
+  border: 1px solid #c6d8c8;
+  border-radius: 13px;
+  margin: 14px 0 0;
+}
+.picks {
+  margin: 9px 0 0;
+  gap: 7px;
+}
+.picks .fd-btn.sm {
+  padding: 6px 12px;
+  border-radius: 24px;
+  font-weight: 500;
+  color: #385c47;
+  font-size: 13px;
+}
+.prefHead {
+  margin: 21px 0 10px;
+  border-top: 1px solid #e5ebe1;
+  padding-top: 15px;
+}
+.editPref,
+.extras button {
+  color: #136340;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+#preview {
+  margin: 0;
+}
+.fd-core p.itemline {
+  background: #eaf4e8;
+  border-radius: 14px 14px 0 0;
+  padding: 14px 19px 0;
+  font-size: 17px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.slip {
+  background: #eaf4e8;
+  border-radius: 14px;
+  padding: 15px 19px 17px;
+  margin: 13px 0;
+}
+#preview .slip {
+  padding-top: 8px;
+  margin: 0;
+  border-radius: 0 0 14px 14px;
+}
+.sliproute,
+.slipinfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sliproute {
+  font-size: 16px;
+  font-weight: 600;
+}
+.pathline {
+  height: 1px;
+  flex: 1;
+  max-width: none;
+  border-bottom: 1px dashed #659274;
+  position: relative;
+  margin: 0 6px;
+}
+.pathline:before,
+.pathline:after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d59a21;
+}
+.pathline:before {
+  left: -3px;
+}
+.pathline:after {
+  right: -3px;
+  background: #237857;
+}
+.slipinfo {
+  border-top: 1px solid #d1e4d1;
+  margin-top: 11px;
+  padding-top: 11px;
+  gap: 6px;
+}
+.slipinfo > div:last-child {
+  text-align: right;
+}
+.slipinfo b,
+.slipinfo small {
+  display: block;
+}
+.slipinfo b {
+  color: #114c34;
+  font-weight: 680;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.slipinfo small {
+  font-size: 12px;
+  color: #577363;
+}
+.fd-core p.notice {
+  font-size: 13px;
+  margin: 13px 0;
+  color: #627369;
+}
+#delegate {
+  width: 100%;
+  border-radius: 12px;
+}
+.fd-core .meal h2 {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.fd-core .trail {
+  display: flex;
+  list-style: none;
+  color: #91a498;
+  gap: 4px;
+  margin: 22px 0 28px;
+  font-size: 13px;
+  text-align: center;
+  padding: 0;
+}
+.trail li {
+  flex: 1;
+  min-width: 0;
+}
+.trail li:before {
+  content: "";
+  display: block;
+  background: #e8efe7;
+  height: 5px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+}
+.trail .past {
+  color: var(--fdg);
+  font-weight: 650;
+}
+.trail .past:before {
+  background: #18764e;
+}
+.trail [aria-current]:before {
+  background: #edae32;
+}
+.footrow,
+.extras {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.footrow {
+  border-top: 1px solid #e4ebe3;
+  padding-top: 15px;
+  margin-top: 21px;
+}
+.footrow small {
+  font-size: 12px;
+}
+.extras {
+  justify-content: end;
+  margin-top: 13px;
+}
+#road {
+  margin-top: 12px;
+}
+.empty {
+  text-align: center;
+  padding: 48px;
+}
+.fd-core.campus {
+  margin: auto;
+  max-width: 940px;
+}
+.finished {
+  padding: 7px 0;
+}
+.finished p {
+  overflow-wrap: anywhere;
+}
+.finished strong {
+  color: #aa6910;
+  margin: 0 9px;
+}
+.fd-hist small {
+  overflow-wrap: anywhere;
+}
+.fd-hist b {
+  overflow-wrap: anywhere;
+}
+.is-phone .onegrid,
+.is-phone .ordergrid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+.is-phone .onegrid .request {
+  margin-top: 12px;
+}
+.is-phone .onegrid .request,
+.is-phone .ordergrid #order {
+  padding: 16px;
+}
+.is-phone .request h1,
+.is-phone #order h1 {
+  margin-top: 12px;
+  font-size: 23px;
+}
+.is-phone .request h1 {
+  font-size: 21px;
+}
+.is-phone .request p.fd-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 4px 0 8px;
+}
+.is-phone .fd-core .request textarea#brief {
+  padding: 10px 12px;
+  min-height: 61px;
+  line-height: 1.45;
+  font-size: 16px;
+  margin-top: 9px;
+  max-height: 130px;
+}
+.is-phone .picks {
+  gap: 5px;
+  margin: 6px 0 0;
+}
+.is-phone .fd-core .picks .fd-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  min-height: 34px;
+}
+.is-phone .prefHead {
+  margin: 12px 0 8px;
+  padding-top: 10px;
+}
+.is-phone .slip {
+  padding: 12px 13px;
+}
+.is-phone .itemline {
+  padding: 10px 13px 0;
+  font-size: 15px;
+}
+.is-phone .sliproute {
+  font-size: 14px;
+  gap: 6px;
+}
+.is-phone .slipinfo b {
+  font-size: 16px;
+}
+.is-phone .slipinfo {
+  margin-top: 7px;
+  padding-top: 8px;
+}
+.is-phone .slipinfo small {
+  font-size: 11px;
+}
+.is-phone p.notice {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+.is-phone #delegate {
+  font-size: 16px;
+  height: 48px;
+}
+.is-phone .trail {
+  font-size: 12px;
+  margin: 16px 0;
+}
+.is-phone .footrow {
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.is-phone .footrow small {
+  font-size: 11px;
+}
+.is-phone .actline {
+  align-items: stretch;
+}
+.is-phone .actline .primary {
+  flex: 1 1 55%;
+}
+.is-phone .extras {
+  margin-top: 6px;
+}
+.is-phone .extras button {
+  min-height: 32px !important;
+  padding: 6px 9px !important;
+  font-size: 13px !important;
+}
+@media (max-width: 365px) {
+  .is-phone .fd-core .picks .fd-btn {
+    padding: 5px 7px;
+  }
+  .is-phone .sliproute,
+  .is-phone .slipinfo b {
+    font-size: 13px;
+  }
+  .is-phone .tuntun {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .is-phone .tuntun img {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1030px) {
+  .onegrid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .onegrid .request,
+  .ordergrid #order {
+    padding: 20px;
+  }
+  .fd-inner .fd-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .onegrid > .fd-card h1 {
+    font-size: 25px;
+  }
+}

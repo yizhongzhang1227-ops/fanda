@@ -1,37 +1,21 @@
-# Fanda
+# Fanda · Personal assistants
 
-[中文说明](README.md) · [MIT](LICENSE)
+[中文](README.md) · [Protocol](docs/protocol.md) · [Campus map](docs/campus.md) · [MIT](LICENSE)
 
-Fanda is a local-first campus meal pickup demo. A requester and a volunteer each have an assistant. Their assistants compare time windows, walking detours and virtual credits. Both people approve the proposed terms before handoff. The requester confirms receipt before credits move.
+Fanda is a local campus meal pickup demo. A request such as “帮我带一份热干面” uses preferences stored in SQLite. Individual assistants check route, availability, effort, credit and point limits in the background. A participant sees only the relevant outcome.
 
-## Run
+Run `python3 -B app/fanda.py --open` with Python 3.9+ and open [the desktop dashboard](http://127.0.0.1:18215/). The UI is in Chinese. Keep the server running. The default build works offline.
 
-Use Python 3.9+ and a modern browser. The Python server uses only the standard library.
+1. Save preferences in 我的助手, including pickup, public meeting point, taste, latest arrival, virtual point ceiling and priority.
+2. Enter the meal in 帮我带饭. Review the generated summary and authorize sharing public stops, requesting a meeting and holding the maximum virtual points.
+3. When the selected helper needs to respond, open 接单演示 on the desktop and choose a second local window or a dedicated QR code. The helper may accept or decline. A decline or a missed invitation triggers automatic rematching. Each invitation has a separate helper identity.
+4. The requester confirms the single arrangement. The helper reports delivery, then the requester confirms receipt to release the agreed points. The unused balance is refunded. Both participants can review one another. A dispute pauses settlement.
+5. To use the requester view on your phone, use 手机发单. The two roles require different one-time codes. Use a trusted local network only. The LAN port uses HTTP and opens on demand. Pairing expires after 30 minutes and is reset on restart.
 
-```bash
-git clone https://github.com/yizhongzhang1227-ops/fanda.git
-cd fanda
-python3 app/fanda.py --open
-```
+The demo uses fictitious participants, virtual points and an illustrative Wuhan University walking graph. It has no campus affiliation or live tracking. The custom message format coordinates agents inside one local service.
 
-Open [the console](http://127.0.0.1:18213/) if the browser does not launch. On Windows, use `py -3` in place of `python3`. The interface is in Chinese. Stop the server with Ctrl+C.
+The default port is 18215. FD3_PORT and FD3_DATA override the port and data directory. Persistent records use the FandaPersonal directory under Application Support on macOS, Local AppData on Windows, or fanda-personal under the XDG data home on Linux.
 
-Pick the default noodle request, keep local rules selected and review the task. Authorize the meeting, public pickup point and credit hold. Switch to a candidate or use the two-window mode. Approve the proposed terms as each person, mark the food as handed over and confirm receipt. Review the ledger and export the anonymous journal card.
+Optionally set FANDA_API_URL, FANDA_MODEL and the provider’s FANDA_API_KEY in the server environment, restart and opt in under 我的助手. The model receives structured time and point proposals. Local constraints apply even when a model is enabled. A failed model response falls back to local processing. Never publish credentials or local databases.
 
-## Mobile web
-
-Keep the desktop process running. On a trusted Wi-Fi network, use **手机发单** to pair your own phone as the requester. Use **双端扫码** to invite a volunteer to a specific role. Both devices can be connected at the same time. Each code can be claimed once. Sessions expire 30 minutes after code generation or when revoked on the desktop. The requester device shares the operator’s fictional account and local order history. A volunteer cannot release credits. Dispute resolution and pairing controls remain on the computer.
-
-Open [the pairing panel](http://127.0.0.1:18213/#phone) on the computer. Scan its code from your phone. If the network isolates devices, choose **本机预览** to test in a second window. No native app is required.
-
-## Configuration
-
-Local rules work without an API key. To opt into a model, configure `FANDA_API_URL` (full Chat Completions endpoint), `FANDA_MODEL` and, if needed, `FANDA_API_KEY` in the server environment. Restart the server, then select the model in the interface. Only choose a trusted provider. This sends the fictional request, selected preferences, offers and public handoff details to that provider. The application uses a custom agent messaging format and centrally coordinates separate model calls.
-
-`FD3_DATA` selects the SQLite state directory. `FD3_PORT` selects the loopback port. A one-use invite can pair a second browser on a trusted LAN using HTTP on the next port. Use `FANDA_LAN_IP` to select a private IPv4 address if automatic detection fails.
-
-## Scope
-
-The app simulates a single active order, 20 fictional volunteers, virtual credits and a schematic graph of 12 campus locations. It is an independent demonstration, unaffiliated with Wuhan University. Walk times are estimates. Do not use real personal data or expose the service to the public internet.
-
-Run `python3 -m unittest discover -s tests -v` to check the local workflow. The bundled QR code generator retains its [MIT notice](app/assets/QR-LICENSE.txt).
+Run `python3 -B -m unittest discover -s tests -v` to test using temporary data. Use `python3 tools/report.py --db /path/to/campus.sqlite3` to produce private read-only snapshots. The QR library includes its [upstream license](app/assets/QR-LICENSE.txt).

@@ -22,9 +22,9 @@ function mobileNav() {
   nav.hidden = guest;
   if (guest) return;
   nav.innerHTML = [
-    ["home", "发单"],
+    ["home", "带饭"],
     ["room", "订单"],
-    ["map", "顺路"],
+    ["map", "路线"],
     ["escrow", "积分"],
     ["personality", "我的"],
   ]
@@ -68,7 +68,7 @@ async function phoneDialog() {
       "手机发单",
       `<div class="fd-prompt">${current?.joined ? "发单手机已连接。重新生成将替换原设备。" : "用手机扮演小满，电脑和手机将共用同一个虚拟账户。"}</div>
   <p class="fd-desc">手机和电脑连接同一可信 Wi-Fi。扫码后可发起互助、同意交接与放款、查看本机订单和修改个人偏好。请勿转发二维码。</p>
-  <p class="fd-desc">接单同学请使用另一个「双端扫码」入口。每个码只可绑定一次，有效期 30 分钟。</p>
+  <p class="fd-desc">接单同学请使用另一个「接单演示」入口。每个码只可绑定一次，有效期 30 分钟。</p>
   <div class="fd-actions">${current ? btn("解除发单手机", "removePhone()", "danger sm") : ""}${btn("本机预览", "makePhone(false)", "sm")}${btn("生成手机发单码", "makePhone(true)", "primary", "mobileQR")}</div><div id="mobilePairArea"></div>`,
     );
   } catch (e) {
@@ -115,31 +115,7 @@ async function removePhone() {
   }
 }
 function mobileHero() {
-  return `<div class="m-hero"><div><small>武汉大学　·　文理学部</small><h1>顺路，带份饭</h1><p>助手先问，双方确认。</p></div><button type="button" aria-label="查看饭搭宣传图" onclick="poster()"><img alt="" src="/assets/poster.svg"></button></div>`;
-}
-function phoneCompose() {
-  const rule = form.mode === "local";
-  return `<div class="fd-core m-compose">${mobileHero()}<section class="fd-card" id="formArea">
- <div class="fd-btw"><h2>想请同学带什么？</h2><small id="draftStatus">${S.draft ? "已恢复草稿" : "虚拟场景"}</small></div>
- <textarea id="brief" aria-label="一句话互助需求" rows="3" maxlength="160" placeholder="餐品、取餐地点、送到哪里、时间和积分">${esc(form.brief)}</textarea>
- <div class="m-chips">${["桂园热干面", "梅园豆浆", "湖滨炒饭"].map((s, i) => btn(s, "sample(" + i + ")", "sm")).join("")}</div>
- <div class="m-section"><h3>更看重什么？</h3>${givePrefs()}</div>
- <div class="m-switch"><b>协商方式</b>${
-   S.model
-     ? choices(
-         [
-           ["local", "本地规则"],
-           ["model", "模型协商"],
-         ],
-         form.mode,
-         "setMode",
-       )
-     : chip("本地规则")
- }</div>
- <p class="m-note">${rule ? "仅使用模拟信息与虚拟积分。" : "原句将发给已配置的模型服务。"}请勿填写私人信息。</p>
- ${btn("整理任务卡　→", "parseTask()", "primary lg", "parseBtn")}
- </section>${S.suggestion ? '<div class="fd-prompt">记住最近三单的偏好“' + esc(S.suggestion) + "”？ " + btn("设为默认", "applyPref()", "sm") + "</div>" : ""}
- <div class="m-links">${mobileLinks(["privacy", "diary", "credit"])}</div></div>`;
+  return `<div class="m-hero"><div><small>武汉大学　·　文理学部</small><h1>顺路，带份饭</h1><p>报个菜名，剩下交给豚豚。</p></div><button type="button" aria-label="查看饭搭宣传图" onclick="poster()"><img alt="" src="/assets/poster.svg"></button></div>`;
 }
 function mobileLinks(keys) {
   return keys
@@ -148,33 +124,6 @@ function mobileLinks(keys) {
         `<a href="#${k}" class="${page === k ? "selected" : ""}">${glyph(k)}<span>${esc(titles[k])}</span></a>`,
     )
     .join("");
-}
-function mobileManage() {
-  return `<div class="m-links">${mobileLinks(["personality", "privacy", "diary", "credit"])}</div>`;
-}
-function optimizeEdit() {
-  if (stage !== "edit" || !compact()) return;
-  const el = $("formArea");
-  if (!el) return;
-  const route = target.querySelector("aside .fd-card");
-  if (route) {
-    const box = document.createElement("details");
-    box.className = "m-route";
-    box.innerHTML = "<summary>查看取餐路线与预计用时</summary>";
-    box.append(route);
-    el.insertBefore(box, el.querySelector(".fd-sep"));
-    const remaining = target.querySelector("aside");
-    if (remaining) remaining.remove();
-  }
-  const pub = $("pubBtn");
-  pub?.parentElement.classList.add("m-final");
-}
-function showPersonRoute(pid) {
-  drawFocus(pid);
-  if (compact())
-    $("liveMap")
-      ?.closest("section")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 async function beginMobile() {
   let key = new URLSearchParams(location.hash.slice(1)).get("pair");
@@ -192,7 +141,18 @@ async function beginMobile() {
 }
 phoneMedia.addEventListener("change", () => {
   if (S && !mobileOwner) {
-    if (page === "home" && $("brief")) storeForm();
+    if (["personality", "diary", "escrow", "credit"].includes(page)) {
+      header();
+      const old = target.querySelector(".fd-tabs,.m-links");
+      if (old)
+        old.outerHTML = subnav(
+          page === "escrow"
+            ? ["escrow", "credit"]
+            : ["personality", "diary", "credit"],
+        );
+      return;
+    }
+    if (page === "home" && $("brief")) saveDraft();
     render();
   }
 });

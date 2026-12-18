@@ -15,9 +15,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import core as C
+import delegation
 from core import (
     ROOT,
-    bargain,
     buyer,
     encode,
     llm,
@@ -30,7 +30,7 @@ from core import (
 )
 
 ThreadingHTTPServer.request_queue_size = 96
-PORT = int(os.environ.get("FD3_PORT", "18213"))
+PORT = int(os.environ.get("FD3_PORT", "18215"))
 if not 1024 <= PORT <= 65534:
     raise SystemExit("FD3_PORT 必须在 1024 至 65534 之间。")
 HOST = "127.0.0.1:" + str(PORT)
@@ -157,21 +157,23 @@ def invite(slot, pid, wants_lan, oid=None):
 
 def pair_new(d):
     with pguard:
-        pid = d.get("actor")
-        ok(pid in C.names and pid != buyer, "请选择一位模拟接单同学。")
+        ok("actor" not in d, "本单由豚豚自动匹配。")
         with session(False) as db:
             o = C.last(db)
-            if o and o["state"] not in C.TERMINAL:
-                ok(
-                    C.participant(o, pid)
-                    and pid not in o["rejected"]
-                    and (o["state"] in ("talk", "options") or o["chosen"] == pid),
-                    "此角色未受邀或已退出本单。",
-                )
-                oid = o["id"]
-            else:
-                oid = None
-        return invite(pair, pid, d.get("lan") is True, oid)
+            ok(
+                o
+                and o["state"] not in C.TERMINAL
+                and o["state"] != "talk"
+                and o.get("chosen")
+                and not C.expired(o)
+                and not C.invitation_due(o),
+                "暂时没有需要接单方确认的委托。",
+            )
+            pid = o["chosen"]
+            oid = o["id"]
+        response = invite(pair, pid, d.get("lan") is True, oid)
+        response.pop("actor", None)
+        return response
 
 
 def check_token(slot, token, lan):
@@ -199,117 +201,42 @@ def bind(d, slot, lan):
         return dict(token=token, **public_status(slot))
 
 
-def requester_order(o):
-    """Exclude host-only fields, including other people's private settings."""
-    if not o:
+def visible_pair(o):
+    status = publicPair()
+    if (
+        not status
+        or not o
+        or status["oid"] != o["id"]
+        or status["actor"] != o.get("chosen")
+    ):
         return None
-    visible = {k: v for k, v in o.items() if k not in {"pool", "request", "run"}}
-    fields = (
-        "id",
-        "name",
-        "style",
-        "detour",
-        "score",
-        "reason",
-        "path",
-        "basePath",
-        "start",
-        "end",
-        "eta",
-        "base",
-        "total",
-        "latest",
-        "scores",
-        "slack",
-        "extraWalk",
-        "walk",
-    )
-    visible["pool"] = [{k: p[k] for k in fields if k in p} for p in o["pool"]]
-    return visible
-
-
-def info(o, pid):
-    if not o:
-        return None
-    if not pid:
-        return o
-    if pair.get("oid") != o["id"]:
-        return None
-    p = C.participant(o, pid)
-    if not p:
-        return None
-    data = {
-        k: o.get(k)
-        for k in ["id", "state", "rev", "created", "expires", "batch", "updated"]
-    }
-    data["task"] = {
-        k: v
-        for k, v in o["task"].items()
-        if k
-        in [
-            "item",
-            "pickup",
-            "dest",
-            "fromName",
-            "toName",
-            "now",
-            "deadline",
-            "ideal",
-            "points",
-            "target",
-        ]
-    }
-    data["pool"] = [p]
-    data["offers"] = {pid: o["offers"].get(pid)}
-    data["chosen"] = pid if o.get("chosen") == pid else None
-    data["rejected"] = [pid] if pid in o["rejected"] else []
-    data["messages"] = [m for m in o["messages"] if pid in (m["from"], m["to"])]
-    data["deal"] = o["deal"] if data["chosen"] else None
-    data["ratings"] = {
-        k: v
-        for k, v in o["ratings"].items()
-        if k == pid or (o["state"] == "done" and data["chosen"])
-    }
-    if (o["state"] not in ["talk", "options"] and not data["chosen"]) or data[
-        "rejected"
-    ]:
-        data["state"] = "closed"
-    return data
+    status.pop("actor", None)
+    return status
 
 
 def view(db, guest=None, *, requester=False):
     pid = guest or buyer
     o = C.last(db)
     state = dict(
-        order=requester_order(o) if requester else info(o, guest),
-        profile=C.person(db, pid),
-        pair=publicPair(),
-        mobile=public_status(mobile) if not guest else None,
+        order=C.public_order(o, pid)
+        if not guest or (o and pair.get("oid") == o["id"])
+        else None,
         time=stamp(),
         actor=pid,
         available=trust.balance(db, pid),
         status=C.stages,
-        model=llm.MODEL if not guest and llm.READY else "",
-        spots=whu.spots(),
         name=C.names[pid],
     )
     if not guest:
-        prefs = persona.settings(db, pid)
-        last3 = [
-            json.loads(r[0])["task"]["pref"]
-            for r in db.execute(
-                "SELECT data FROM fd_orders ORDER BY rowid DESC LIMIT 12"
-            )
-            if json.loads(r[0])["state"] == "done"
-        ][:3]
-        hint = (
-            last3[0]
-            if len(last3) == 3
-            and len(set(last3)) == 1
-            and prefs["preference"] != last3[0]
-            else ""
+        state.update(
+            prefs=persona.settings(db, pid),
+            draft=C.draft(db),
+            spots=whu.spots(),
+            model=llm.MODEL if llm.READY else "",
+            mobile=public_status(mobile),
         )
-        state.update(prefs=prefs, draft=C.draft(db), names=C.names, suggestion=hint)
+        if not requester:
+            state.update(pair=visible_pair(o))
     return state
 
 
@@ -324,19 +251,13 @@ REQUESTER_ENDPOINTS = {
     "/api/state",
     "/api/route",
     "/api/draft",
-    "/api/parse",
+    "/api/preview",
     "/api/publish",
     "/api/action",
     "/api/history",
     "/api/detail",
-    "/api/map/spots",
-    "/api/map/rank",
-    "/api/map/test",
     "/api/persona/state",
     "/api/persona/settings",
-    "/api/persona/probe",
-    "/api/persona/grant",
-    "/api/persona/test",
     "/api/persona/diary",
     "/api/trust/escrow",
     "/api/trust/credit",
@@ -347,9 +268,6 @@ REQUESTER_ENDPOINTS = {
 
 REQUESTER_ACTIONS = {
     "cancel",
-    "manual",
-    "retry",
-    "reject",
     "lock",
     "pay",
     "dispute",
@@ -363,7 +281,18 @@ def portal(path, d, key, peerOnly, mobile_key=None):
         ok(not key or path == "/api/join", "请使用对应角色的二维码。")
         ok(mobile_key is None or path == "/api/mobile/join", "请使用对应角色的二维码。")
         slot = mobile if path == "/api/mobile/join" else pair
-        return bind(d, slot, peerOnly)
+        with pguard:
+            if slot is pair:
+                with session(False) as db:
+                    o = C.last(db)
+                    ok(
+                        visible_pair(o)
+                        and not C.invitation_due(o)
+                        and not C.expired(o)
+                        and o["state"] not in C.TERMINAL,
+                        "上一份邀请已结束，请使用新的接单码。",
+                    )
+            return bind(d, slot, peerOnly)
     if mobile_key is not None:
         with pguard:
             ok(not key, "不能同时使用两个角色。")
@@ -376,21 +305,14 @@ def portal(path, d, key, peerOnly, mobile_key=None):
                     "发单端不能代接单人或裁判操作。",
                 )
                 d = dict(d, actor=actor)
-            # Model parsing can wait for the external API. Never hold the pairing
-            # lock over this call or it would block revocation and other devices.
-            if path != "/api/parse":
-                return buyer_portal(path, d, requester=True)
-        return buyer_portal(path, d, requester=True)
+            return buyer_portal(path, d, requester=True)
     if peerOnly or key:
         with pguard:
             actor = check_token(pair, key, peerOnly)
             if path == "/api/state":
                 with session(False) as db:
                     return view(db, actor)
-            if path == "/api/plan":
-                ok(not pair["oid"], "本单已开始，行程更新请重新配对。")
-                with session() as db:
-                    return C.saveperson(db, actor, d)
+            ok(d.get("actor", actor) == actor, "仅能处理自己的邀请。")
             ok(
                 path == "/api/action"
                 and d.get("oid") == pair["oid"]
@@ -413,19 +335,16 @@ def portal(path, d, key, peerOnly, mobile_key=None):
             slot.clear()
             cleanup()
         return {"ok": True}
-    if path in ("/api/plan", "/api/state"):
+    if path == "/api/state":
         with pguard:
             return buyer_portal(path, d)
     return buyer_portal(path, d)
 
 
 def buyer_portal(path, d, requester=False):
-    if path == "/api/parse":
-        ok(llm.READY, "未配置模型服务")
-        brief = llm.text(d.get("brief"), 160)
+    if path == "/api/preview":
         with session(False) as db:
-            ok(C.guard(db, "P01", buyer, brief)["ok"], "含有隐私或敏感话题，未发送。")
-        return bargain.parse(brief, C.spots)
+            return delegation.preview(db, d.get("brief"))
     if path == "/api/state":
         with session(False) as db:
             return view(db, requester=requester)
@@ -436,17 +355,12 @@ def buyer_portal(path, d, requester=False):
                 "select data from fd_orders order by rowid desc limit 60"
             ):
                 o = json.loads(row[0])
-                arr.append(
-                    {
-                        k: o.get(k)
-                        for k in ["id", "task", "state", "chosen", "created", "deal"]
-                    }
-                )
+                arr.append(C.public_order(o, buyer))
             return {"orders": arr}
     if path == "/api/detail":
         with session(False) as db:
             order = C.last(db, str(d.get("oid", "")))
-            return (requester_order(order) if requester else order) or {}
+            return C.public_order(order, buyer) or {}
     if path == "/api/publish" or path == "/api/action":
         with pguard:
             with session() as db:
@@ -458,52 +372,45 @@ def buyer_portal(path, d, requester=False):
                         and d.get("request") == prev.get("request")
                     ):
                         return view(db, requester=requester)
-                    o = C.launch(db, d)
-                    if publicPair() and not pair["oid"]:
-                        pair["oid"] = o["id"]
+                    o = delegation.publish(db, d)
+                    pair.clear()
                 else:
-                    pid = d.get("actor")
-                    ok(pid in C.names, "无此角色。")
-                    if (
-                        publicPair()
-                        and pair["joined"]
-                        and pid == pair["actor"]
-                        and d.get("oid") == pair["oid"]
-                    ):
-                        raise ValueError(
-                            "这个角色已在手机上，请使用手机操作或先解除配对。"
-                        )
-                    o = C.mutate(db, d, pid, admin=not requester and pid == buyer)
+                    ok(d.get("actor", buyer) == buyer, "接单人须从自己的设备确认。")
+                    ok(
+                        d.get("action") in REQUESTER_ACTIONS
+                        or (
+                            not requester
+                            and d.get("action") in ("resolve_pay", "resolve_refund")
+                        ),
+                        "当前操作不可用。",
+                    )
+                    o = C.mutate(db, d, buyer, admin=not requester)
                 answer = view(db, requester=requester)
         kick(o)
         return answer
     with session() as db:
         if path == "/api/draft":
-            C.putdraft(db, "main", d)
+            value = d.get("value", {})
+            brief = value.get("brief", "") if isinstance(value, dict) else ""
+            ok(isinstance(brief, str) and len(brief) <= 160, "草稿过长。")
+            o = C.last(db)
+            if not o or (
+                o["state"] in C.TERMINAL and d.get("stamp", 0) >= o["created"] * 1000
+            ):
+                C.putdraft(
+                    db, "main", dict(value={"brief": brief}, stamp=d.get("stamp"))
+                )
             return {"ok": True}
-        if path == "/api/people":
-            return {"people": C.people(db)}
-        if path == "/api/plan":
-            pid = d.get("actor")
-            ok(pid in C.names and pid != buyer, "请选择虚拟同学。")
-            if publicPair() and pair["joined"] and pid == pair["actor"]:
-                raise ValueError("此角色已配对，请在手机上调整。")
-            return C.saveperson(db, pid, d)
         if path == "/api/route":
             row = whu.route(d["start"], d["end"])
             return row
-        if path.startswith("/api/map/"):
-            blocked = persona.settings(db, buyer)["blocked"]
-            rows = C.people(db)
-            for p in rows:
-                p["blocked"] = (
-                    p["id"] in blocked
-                    or buyer in persona.settings(db, p["id"])["blocked"]
-                )
-            return whu.handle(path, d, rows)
         if path.startswith("/api/trust/"):
             return trust.handle(db, path, d, buyer)
-        if path.startswith("/api/persona/"):
+        if path in {
+            "/api/persona/diary",
+            "/api/persona/state",
+            "/api/persona/settings",
+        }:
             return persona.handle(db, path, d, buyer)
     raise ValueError("未注册的请求。")
 
@@ -565,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.restrict():
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
-            return self.send({"app": "fanda-community", "model": bool(llm.READY)})
+            return self.send({"app": "fanda-personal", "model": bool(llm.READY)})
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
         path = {
@@ -577,6 +484,7 @@ class Handler(BaseHTTPRequestHandler):
         if path not in [
             "index.html",
             "app.js",
+            "personal.css",
             "app.css",
             "mobile.css",
             "mobile.js",
@@ -642,7 +550,7 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(ORIGIN + "/api/status", timeout=2) as r:
-                if json.load(r).get("app") != "fanda-community":
+                if json.load(r).get("app") != "fanda-personal":
                     raise ValueError()
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")
@@ -650,9 +558,11 @@ def main():
             webbrowser.open(ORIGIN)
         return
     C.setup()
+    with session(False) as db:
+        kick(C.last(db) or {})
     for f in [sweeper, C.clockwork]:
         threading.Thread(target=f, daemon=True).start()
-    print("饭搭 3　" + ORIGIN, flush=True)
+    print("饭搭 · 个人助手版　" + ORIGIN, flush=True)
     if "--open" in sys.argv:
         threading.Timer(0.4, webbrowser.open, args=[ORIGIN]).start()
     try:

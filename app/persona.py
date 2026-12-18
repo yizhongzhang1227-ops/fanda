@@ -8,40 +8,39 @@ import secrets
 import time
 import unicodedata
 
+import whu
+
 NAMES = "小满 青禾 可可 阿澈 南星 泡泡 花卷 云朵 大麦 七七 叶子 圆圆 麦芽 沐言 一一 方糖 石头 橙子 晓月 竹青 乐乐".split()
 STYLES = ("温柔", "活泼", "利落")
 PREF = ("少花积分", "尽早送达", "按时送达")
+TASTES = ("", "少辣", "不辣", "不加香菜", "清淡", "少糖", "去冰")
 ZONES = ("桂园生活区", "枫园生活区", "梅园生活区", "樱园生活区", "湖滨生活区")
 _LIMITS = (1, 3, 6, 10)
+_SPOTS = sorted(whu.spots(), key=lambda spot: spot["kind"] != "food")
+_SPOT_IDS = {spot["id"] for spot in _SPOTS}
+_MIN_DEADLINE = 11 * 60 + 36
+_MAX_DEADLINE = 23 * 60 + 59
+_MAX_POINTS = 20
 DECISIONS = {"pay": "动用积分", "meet": "约定见面", "locate": "分享楼区"}
-MOMENTS = (
-    "posted",
-    "offer",
-    "shortlist",
-    "counter",
-    "intent",
-    "accepted",
-    "confirmed",
-    "declined",
-    "delivered",
-    "settled",
-    "review",
-    "cancelled",
-    "dispute",
-    "expired",
-    "refund",
-    "complete",
-    "held",
-    "invited",
-)
+# Only user-visible milestones belong in diaries, including when reading old records.
+MOMENTS = {
+    "posted": "已委托",
+    "held": "积分已冻结",
+    "confirmed": "已安排交接",
+    "delivered": "已送达",
+    "settled": "已结算",
+    "review": "已评价",
+    "dispute": "待复核",
+    "refund": "积分已退回",
+    "cancelled": "已取消",
+    "expired": "已超时",
+}
 ALIASES = {
     "complete": "settled",
     "completed": "settled",
     "publish": "posted",
     "lock": "confirmed",
     "locked": "confirmed",
-    "proposal": "offer",
-    "rejected": "declined",
     "cancel": "cancelled",
     "refunded": "refund",
     "disputed": "dispute",
@@ -49,7 +48,6 @@ ALIASES = {
     "reviewed": "review",
     "paid": "settled",
     "hold": "held",
-    "invite": "invited",
     "rated": "review",
     "released": "settled",
     "canceled": "cancelled",
@@ -67,6 +65,14 @@ DB = (
 def init(db):
     for q in DB:
         db.execute(q)
+    # Store first-run defaults and fill missing keys in older profiles once.
+    rows = dict(db.execute("SELECT actor, setting FROM fd_persona"))
+    for i in range(len(NAMES)):
+        actor = _pid(i)
+        existing = json.loads(rows.get(actor, "{}"))
+        defaults = _default(actor)
+        if defaults.keys() - existing.keys():
+            _store(db, actor, {**defaults, **existing})
 
 
 def _pid(x):
@@ -128,6 +134,13 @@ def _default(actor):
     return {
         "style": STYLES[i % 3],
         "preference": PREF[i % 3],
+        "taste": "",
+        "pickup": "cafeteria",
+        "dest": "residence",
+        "deadline": 750,
+        "points": 6,
+        "ideal": 4,
+        "useModel": False,
         "shareBlock": False,
         "sharePreference": False,
         "blocked": [],
@@ -146,26 +159,47 @@ def settings(db, actor):
     return opts
 
 
-def _save(db, actor, data):
-    v = settings(db, actor)
-    for k, allowed in [("style", STYLES), ("preference", PREF), ("limit", _LIMITS)]:
-        if k in data:
-            if data[k] not in allowed or k == "limit" and type(data[k]) is not int:
-                raise ValueError("选项无效，请重试。")
-            v[k] = data[k]
-    for k in ("shareBlock", "sharePreference"):
-        if k in data:
-            if type(data[k]) is not bool:
-                raise ValueError("开关值无效。")
-            v[k] = data[k]
-    if "blocked" in data:
-        if type(data["blocked"]) is not list:
-            raise ValueError("黑名单格式错误。")
-        v["blocked"] = sorted(set(_pid(x) for x in data["blocked"]) - {actor})
+def _store(db, actor, v):
     db.execute(
-        "INSERT OR REPLACE INTO fd_persona VALUES(?,?)",
+        "INSERT INTO fd_persona(actor, setting) VALUES(?,?) "
+        "ON CONFLICT(actor) DO UPDATE SET setting=excluded.setting",
         (actor, json.dumps(v, ensure_ascii=False)),
     )
+
+
+def _save(db, actor, data):
+    # Validate the merged profile first, including partial updates from older clients.
+    actor = _pid(actor)
+    if data.keys() - _default(actor).keys():
+        raise ValueError("存在无法保存的偏好设置。")
+    v = {**settings(db, actor), **data}
+    if v["style"] not in STYLES or v["preference"] not in PREF:
+        raise ValueError("请选择有效的助手语气和优先项。")
+    if v["taste"] not in TASTES:
+        raise ValueError("请选择列表中的口味。")
+    if type(v["limit"]) is not int or v["limit"] not in _LIMITS:
+        raise ValueError("请选择有效的邀请次数。")
+    for k in ("shareBlock", "sharePreference", "useModel"):
+        if type(v[k]) is not bool:
+            raise ValueError("开关值无效。")
+    for k in ("pickup", "dest"):
+        if type(v[k]) is not str or v[k] not in _SPOT_IDS:
+            raise ValueError("请选择校内公共点位。")
+    if v["pickup"] == v["dest"]:
+        raise ValueError("取餐点和公共交接点不能相同。")
+    if (
+        type(v["deadline"]) is not int
+        or not _MIN_DEADLINE <= v["deadline"] <= _MAX_DEADLINE
+    ):
+        raise ValueError("最晚送达时间须在当天 11:36 至 23:59 之间。")
+    if type(v["points"]) is not int or not 1 <= v["points"] <= _MAX_POINTS:
+        raise ValueError("积分上限须为 1 到 20 的整数。")
+    if type(v["ideal"]) is not int or not 1 <= v["ideal"] <= v["points"]:
+        raise ValueError("理想积分须为正整数，不能超过积分上限。")
+    if type(v["blocked"]) is not list:
+        raise ValueError("请检查屏蔽名单。")
+    v["blocked"] = sorted({_pid(x) for x in v["blocked"]} - {actor})
+    _store(db, actor, v)
     for peer in v["blocked"]:
         db.execute("DELETE FROM fd_gate WHERE actor=? AND peer=?", (actor, peer))
     if not v["shareBlock"]:
@@ -276,7 +310,7 @@ def _classify(q, v):
         "你能做什么",
         "可以带饭吗",
     ):
-        return "public", "可以通过饭搭发布带饭需求，接单与交接都由本人确认。"
+        return "public", "可以把带饭需求交给饭搭，助手会按你的设置安排。"
     return "deny", "没有可公开的答复。请只询问带饭或主人授权的内容。"
 
 
@@ -335,7 +369,7 @@ def _grant(db, actor, d):
         "status": "ok",
         "answer": {
             "pay": "主人已允许提出积分方案。这里不会划转积分。",
-            "meet": "主人愿意继续讨论，实际交接仍需双方在订单里确认。",
+            "meet": "主人允许提出公共交接地点。具体安排以委托记录为准。",
             "locate": "本次仅告知模拟区域为"
             + ZONES[int(actor[1:]) % 5]
             + "，不公开楼栋门牌。",
@@ -381,17 +415,13 @@ def _event(e):
             m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?", raw)
             if m:
                 out[k] = m.group(1).zfill(2) + ":" + m.group(2)
-    if type(e.get("points")) == int and 0 < e["points"] <= 50:
-        out["points"] = e["points"]
-    if type(e.get("stars")) == int and 1 <= e["stars"] <= 5:
-        out["stars"] = e["stars"]
-    if e.get("choice") in ("counter", "keep", "original", "accept"):
-        out["choice"] = e["choice"]
-    if "peer" in e:
-        try:
-            out["peer"] = _pid(e["peer"])
-        except ValueError:
-            pass
+    # Earlier versions attached the budget or an intermediate price to every row.
+    # Only final handoff terms and ledger settlement are reliable here.
+    if typ != "confirmed":
+        out.pop("when", None)
+    if typ in ("confirmed", "settled") and type(e.get("points")) is int:
+        if 1 <= e["points"] <= 50:
+            out["points"] = e["points"]
     if type(e.get("item")) == str and not _risk(e["item"]) and len(e["item"]) <= 48:
         out["item"] = e["item"].strip()
     return out
@@ -421,216 +451,60 @@ def record(db, actor, oid, event):
 
 
 def _facts(e):
-    vals = []
+    facts = []
     if "when" in e:
-        vals.append(e["when"])
+        facts.append("约定 " + e["when"])
     if "points" in e:
-        vals.append(str(e["points"]) + " 积分")
-    if e.get("type") == "review":
-        return (str(e["stars"]) + " 星") if e.get("stars") else ""
-    if e.get("type") in ("expired", "cancelled", "dispute", "declined", "invited"):
-        return ""
-    return " · ".join(vals)
+        facts.append(str(e["points"]) + " 积分")
+    return " · ".join(facts)
 
 
-def _verb(e, s):
-    typ = e["type"]
-    a = STYLES.index(s)
-    verb = {
-        "posted": ("收下这份小委托", "新任务来啦", "收到委托"),
-        "invited": ("问问谁正好顺路", "发出一份邀请啦", "已邀请"),
-        "offer": ("收到一个顺路方案", "新提议来啦", "收到提议"),
-        "shortlist": ("找到比较合适的提议", "挑好想聊的方案啦", "选出候选"),
-        "counter": ("再商量一下条件", "再试一个方案吧", "发出回谈"),
-        "accepted": ("接单人点头了", "有人愿意带啦", "接单人同意"),
-        "confirmed": ("双方都核对好了", "两边都确认啦", "双方确认"),
-        "declined": ("这趟不便，留待下次", "这次没合上，下次再约", "已婉拒"),
-        "delivered": ("送达消息来了，等你核对", "收到送达消息啦", "报告送达"),
-        "settled": ("这一趟已顺利结算", "交接成功，积分到账啦", "积分已结算"),
-        "review": ("留下一条评价", "又收到一颗小心意", "已评价"),
-        "cancelled": ("这份委托先取消了", "任务取消，下回再约", "已取消"),
-        "expired": ("这份委托等过了时间", "等候超时啦", "已超时"),
-        "refund": ("积分已经退回", "积分回来啦", "已退回积分"),
-        "held": ("先替你保管这笔积分", "积分暂存好啦", "积分已冻结"),
-        "dispute": ("这件事还需要人工核对", "先等等，请人来核对", "争议待处理"),
-    }
-    if typ == "intent":
-        if e.get("choice") in ("keep", "original"):
-            return ("对方想保留原提议", "对方还是想按原方案走", "坚持原提议")[a]
-        if e.get("choice") in ("counter", "accept"):
-            return ("对方愿意采用调整方案", "新方案谈拢啦", "愿意采用改动")[a]
-        return ("收到对方回信", "对面回复啦", "收到意向")[a]
-    return verb[typ][a]
+def _verb(e, style):
+    return {
+        "posted": ("已收下你的委托", "任务收到啦", "收到委托"),
+        "confirmed": ("交接已经安排好了", "交接安排好啦", "已安排交接"),
+        "delivered": ("餐品已经送到了", "餐品送到啦", "已送达"),
+        "settled": ("这一趟已顺利结算", "积分结算好啦", "积分已结算"),
+        "review": ("记下一份评价", "记下这份心意啦", "已记录评价"),
+        "cancelled": ("这份委托取消了", "任务取消，下回再约", "已取消"),
+        "expired": ("这份委托已经超时", "等候超时啦", "已超时"),
+        "refund": ("积分已经退回", "积分回来啦", "积分已退回"),
+        "held": ("已为这份委托暂存积分", "积分暂存好啦", "积分已冻结"),
+        "dispute": ("这份委托还在复核中", "等待复核结果哦", "等待复核"),
+    }[e["type"]][STYLES.index(style)]
 
 
 def diary(eventlist, style):
     style = style if style in STYLES else STYLES[0]
+    # Reapply the whitelist on read. Existing journals can contain private events.
     ev = list(filter(bool, (_event(e) for e in eventlist)))
-    title_fact = next((e.get("item") for e in ev if e.get("item")), "顺路带饭")
-    rows = []
-    for e in ev:
-        who = _who(e["peer"]) if "peer" in e else ""
-        rows.append(
-            {
-                "type": e["type"],
-                "at": e.get("at", ""),
-                "who": who,
-                "verb": _verb(e, style),
-                "terms": _facts(e),
-            }
-        )
-    states = {
-        "posted": "寻找搭子",
-        "held": "积分已冻结",
-        "offer": "正在协商",
-        "counter": "正在协商",
-        "shortlist": "选出候选",
-        "intent": "等本人确认",
-        "accepted": "等另一方确认",
-        "declined": "本次婉拒",
-        "confirmed": "已确认交接",
-        "delivered": "等待收货确认",
-        "settled": "已结算",
-        "review": "已评价",
-        "dispute": "待人工核对",
-        "refund": "已退回积分",
-        "cancelled": "已取消",
-        "expired": "已超时",
-    }
-    last = next((e for e in ev[::-1] if e["type"] in states), {})
-    counts = {
-        k: len([e for e in ev if e["type"] == k])
-        for k in ("offer", "counter", "intent", "review")
-    }
+    title = next((e["item"] for e in ev if e.get("item")), "顺路带饭")
+    rows = [
+        {
+            "type": e["type"],
+            "at": e.get("at", ""),
+            "verb": _verb(e, style),
+            "terms": _facts(e),
+        }
+        for e in ev
+    ]
     result = next(
-        (
-            e
-            for e in ev[::-1]
-            if e["type"]
-            in (
-                "settled",
-                "refund",
-                "dispute",
-                "cancelled",
-                "expired",
-                "confirmed",
-                "intent",
-                "delivered",
-                "accepted",
-                "declined",
-                "counter",
-                "offer",
-                "posted",
-                "held",
-            )
-        ),
-        None,
+        (e for e in reversed(ev) if e["type"] != "review"), ev[-1] if ev else {}
     )
-    tags = [
-        ("提议", counts["offer"]),
-        ("回谈", counts["counter"]),
-        ("回复", counts["intent"]),
-    ]
-    closing = states.get(last.get("type"), "等待更新")
-    final = closing if not result else states[result["type"]]
-    terms = _facts(result) if result else ""
-    intro = ["我为你记下了这次互助。", "打开今天的互助小记！", "本单记录。"][
-        STYLES.index(style)
-    ]
-    sent = "收到 %d 份提议，回谈 %d 次。" % (counts["offer"], counts["counter"])
-    if style == "活泼":
-        sent = "一共 %d 份提议，来回商量了 %d 次！" % (
-            counts["offer"],
-            counts["counter"],
-        )
-    if style == "利落":
-        sent = "%d 份提议，%d 次回谈。" % (counts["offer"], counts["counter"])
+    status = MOMENTS.get(result.get("type"), "等待更新")
     return {
         "style": style,
-        "item": title_fact,
-        "intro": intro,
-        "summary": sent,
-        "status": closing,
-        "result": final,
-        "terms": terms,
+        "item": title,
+        "summary": _verb(result, style) if result else "还没有新进展",
+        "status": status,
+        "result": status,
+        "terms": _facts(result),
         "rows": rows,
-        "counts": counts,
-        "tags": tags,
     }
 
 
-def examples():
-    base = [
-        (
-            "温柔",
-            "桂花糊米酒",
-            [
-                ("posted", "12:00", 5),
-                ("offer", "11:56", 5),
-                ("counter", "11:56", 4),
-                ("intent", "11:56", 4),
-                ("confirmed", "11:56", 4),
-                ("delivered", "11:56", 4),
-                ("settled", "11:56", 4),
-                ("review", "", None),
-            ],
-        ),
-        (
-            "活泼",
-            "一份热干面",
-            [
-                ("posted", "12:30", 5),
-                ("offer", "12:28", 3),
-                ("offer", "12:15", 5),
-                ("shortlist", "12:15", 5),
-                ("counter", "12:15", 4),
-                ("intent", "12:15", 5),
-                ("confirmed", "12:15", 5),
-                ("delivered", "12:15", 5),
-                ("settled", "12:15", 5),
-            ],
-        ),
-        (
-            "利落",
-            "一杯冰美式",
-            [
-                ("posted", "15:20", 6),
-                ("offer", "15:15", 6),
-                ("counter", "15:18", 5),
-                ("intent", "15:18", 5),
-                ("accepted", "15:18", 5),
-                ("confirmed", "15:18", 5),
-            ],
-        ),
-    ]
-    ret = []
-    for idx, (style, item, steps) in enumerate(base):
-        es = []
-        for j, (typ, when, points) in enumerate(steps):
-            event = {
-                "type": typ,
-                "item": item,
-                "when": when,
-                "points": points,
-                "at": ("11:4" if idx == 0 else "12:0" if idx == 1 else "15:0") + str(j),
-            }
-            if typ in ("offer", "shortlist", "counter", "intent"):
-                event["peer"] = (
-                    "P05"
-                    if idx == 1 and j == 1
-                    else ("P10" if idx == 1 else "P02" if idx == 0 else "P07")
-                )
-            if typ == "intent":
-                event["choice"] = "keep" if idx == 1 else "counter"
-            if typ in ("settled", "delivered", "review"):
-                event["at"] = steps[-2][1]
-            es.append(event)
-        ret.append(dict(diary(es, style), key="sample-" + str(idx), sample=True))
-    return ret
-
-
-def _diaries(db, actor):
-    st = settings(db, actor)["style"]
+def _diaries(db, actor, style=None):
+    st = style or settings(db, actor)["style"]
     rows = db.execute(
         "SELECT oid,payload FROM fd_journal WHERE actor=? AND oid IN (SELECT oid FROM fd_journal WHERE actor=? GROUP BY oid ORDER BY MAX(seq) DESC LIMIT 12) ORDER BY seq",
         (actor, actor),
@@ -641,7 +515,12 @@ def _diaries(db, actor):
         earlier = by.pop(oid, [])
         earlier.append(json.loads(r[1]))
         by[oid] = earlier
-    return [dict(diary(by[k], st), key=k, sample=False) for k in list(by)[::-1]]
+    result = []
+    for key in reversed(by):
+        entry = diary(by[key], st)
+        if entry["rows"]:
+            result.append(dict(entry, key=key))
+    return result
 
 
 def _state(db, actor):
@@ -652,7 +531,12 @@ def _state(db, actor):
         "zone": ZONES[int(actor[1:]) % len(ZONES)],
         "styles": STYLES,
         "prefs": PREF,
+        "tastes": TASTES,
         "limits": _LIMITS,
+        "spots": [{"id": spot["id"], "name": spot["name"]} for spot in _SPOTS],
+        "minDeadline": _MIN_DEADLINE,
+        "maxDeadline": _MAX_DEADLINE,
+        "maxPoints": _MAX_POINTS,
         "peers": [
             {"id": "P%02d" % i, "name": name}
             for i, name in enumerate(NAMES)
@@ -681,5 +565,10 @@ def handle(db, path, data, actor):
     if route == "test":
         return _check(settings(db, actor))
     if route == "diary":
-        return dict(_state(db, actor), diaries=_diaries(db, actor), samples=examples())
+        style = data.get("style", settings(db, actor)["style"])
+        if style not in STYLES:
+            raise ValueError("请选择有效的日记风格。")
+        return dict(
+            style=style, styles=STYLES, diaries=_diaries(db, actor, style), samples=[]
+        )
     raise ValueError("没有这项操作。")
