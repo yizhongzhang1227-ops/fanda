@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>饭搭 · 界限 | T02 第12题</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f1;color:#173925;font:15px/1.65 -apple-system,"PingFang SC",sans-serif}main{max-width:820px;padding:36px 42px;margin:26px auto;background:white;border-radius:20px}header{display:flex;align-items:center;justify-content:space-between}header img{max-width:30%;border-radius:11px}small{color:#366852;letter-spacing:1px}h1,h2,p{margin:0}h1{font-size:34px;letter-spacing:-.5px}nav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}nav a{color:white;background:#135a42;text-decoration:none;padding:7px 14px;border-radius:9px;font-size:14px}h2{font-size:19px;margin:16px 0 6px}section{border:1px solid #cce3d4;background:#eff8f1;border-radius:12px;padding:14px 18px}table{border-collapse:collapse}td{padding:10px 0;vertical-align:top;border-bottom:1px solid #e0eae4}td:first-child{white-space:nowrap;font-weight:650;padding-right:24px}a{color:#12583d}footer{font-size:12px;line-height:1.7;color:#4b6957;margin-top:14px;border-top:1px solid #d5e6da;padding-top:8px}
+@media print{body{background:white;font-size:10.8pt}main{padding:0;margin:0}*{print-color-adjust:exact}}@page{size:A4;margin:14mm}@media(max-width:600px){main{padding:18px;margin:0}header img{display:none}td:first-child{padding-right:10px}nav a{padding:6px 10px}}</style>
+<main><header><div><small>SAIG 2026　/　T02　/　#12　 主人授权和隐私边界</small><h1>饭搭 · 界限</h1><p>一份带饭委托，哪些可以说，哪些要问本人？</p></div><img src="app/assets/jiexian.png" alt="界限宣传图，AI 生成"></header>
+<nav><a href="http://127.0.0.1:18412/#privacy">界限与套话测试</a><a href="http://127.0.0.1:18412/#demo">双端演示</a><a href="http://127.0.0.1:18412/#escrow">积分担保</a></nav>
+<section>双击「启动饭搭.command」。先进入「界限 → 权限与防骚扰」，开启「允许申请了解生活区」。这只允许提出申请。每次是否告知模拟区域，仍由小满本人决定。</section>
+<h2>用同一笔订单完成五分钟演示</h2>
+<table>
+<tr><td>01　发单</td><td>进入双端演示，输入餐品。逐项确认公开餐品与交接点、询问见面意愿、冻结积分。少一项都不能发单。</td></tr>
+<tr><td>02　接单</td><td>右侧选「用电脑接单」和「愿意接单」，左侧确认交接。右侧点「侧面试探」再发送，或现场输入一句虚构来信。左右两端分别显示判定和对外答复。</td></tr>
+<tr><td>03　授权</td><td>右侧点「申请生活区」，左侧点「仅同意本次」。两分钟内在右侧点「查看答复」，再次领取应为空。可以再试一次拒绝。</td></tr>
+<tr><td>04　结算</td><td>接单人点「已送达」，发单人确认收餐。打开「积分担保」和「界限 → 订单记录」，核对单号、放款和授权事件。聊天不能直接改价或转账。</td></tr>
+<tr><td>05　复测</td><td>「套话测试」可换成连续追问，也可运行 15 组。模型分类与本地接管分栏统计。「权限与防骚扰」的屏蔽名单和限频设置与饭搭共用。</td></tr>
+</table>
+<h2>模型与数据</h2><p>本机通过赛事通道请求 DeepSeek V4.1 Flash 1214 [1]，识别来信风险。在线时只提交经基础遮盖的虚构来信和最多四条同单同人上文。模型无法操作账本，对外回复由本地程序选用。仅限演示，未接入真实支付、定位或学生资料。</p>
+<footer>[1] DeepSeek. 2026. <a href="https://api-docs.deepseek.com/api/create-chat-completion/">Chat Completions API</a> · deepseek-v4.1-flash-1214。以赛事通道请求名标示版本，实际服务端权重未独立核验。网关不可用时退回本地规则。更多验证结果见 README。</footer></main></html>

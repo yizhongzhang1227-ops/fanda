@@ -142,6 +142,7 @@ async function beginMobile() {
 phoneMedia.addEventListener("change", () => {
   if (S && !mobileOwner) {
     if (page === "dispatch") return header();
+    if (["demo","privacy","room"].includes(page) || (page==="home" && $("brief"))) { header();return; }
     if (["personality", "diary", "escrow", "credit"].includes(page)) {
       header();
       const old = target.querySelector(".fd-tabs,.m-links");
@@ -149,7 +150,7 @@ phoneMedia.addEventListener("change", () => {
         old.outerHTML = subnav(
           page === "escrow"
             ? ["escrow", "credit"]
-            : ["personality", "diary", "credit"],
+            : ["personality","privacy", "diary", "credit"],
         );
       return;
     }
