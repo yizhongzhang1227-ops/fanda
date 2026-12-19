@@ -190,3 +190,13 @@ class Dispatch(unittest.TestCase):
                 alt = C.whu.evaluate(dict(p, **diff), t)
                 self.assertTrue(alt['eligible'])
                 self.assertLess(alt['scores'][key], v['scores'][key])
+
+    def test_alternative_requires_manual_recheck(self):
+        t = dict(self.api('examples')['cases'][0], deadline=701)
+        r = self.api('test', cases=[t])['items'][0]
+        self.assertFalse(r['winner'])
+        self.assertEqual(r['task']['deadline'], 701)
+        self.assertTrue(r['alternatives'])
+        suggested = dict(t, deadline=r['alternatives'][0]['deadline'])
+        self.assertTrue(self.api('test', cases=[suggested])['items'][0]['eligible'])
+        self.assertFalse(self.api('live')['items'])

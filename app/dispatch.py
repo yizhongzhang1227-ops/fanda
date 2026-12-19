@@ -39,7 +39,27 @@ def demo_reply(t, p):
     return int.from_bytes(digest[:4], "big") % 100
 
 
-def trial(db, case, roster, stress=False):
+def alternatives(db, t, roster):
+    """Only propose changes with eligible candidates. Do not invite or edit a request."""
+    choices = []
+    for minutes in (5, 10, 20, 30):
+        if t["deadline"] + minutes > 1439:
+            break
+        later = dict(t, deadline=t["deadline"]+minutes)
+        rows = C.rank(db, later, roster=roster)
+        if rows:
+            choices.append(dict(deadline=later["deadline"], eligible=len(rows)))
+            break
+    for pickup in ("cafeteria", "mei", "lake"):
+        if pickup in (t["pickup"], t["dest"]):
+            continue
+        rows = C.rank(db, dict(t, pickup=pickup), roster=roster)
+        if rows:
+            choices.append(dict(pickup=pickup, eligible=len(rows)))
+    return choices
+
+
+def trial(db, case, roster, stress=False, suggest=False):
     t = plan(db, case)
     excluded = []
     rows = C.rank(db, t, excluded=excluded, roster=roster)
@@ -59,7 +79,9 @@ def trial(db, case, roster, stress=False):
                                 else "有意愿" if yes else "模拟婉拒"))
         groups.append(dict(batch=len(groups)+1, people=replies))
         pending = pending[len(group):]
+    choices = alternatives(db, t, roster) if suggest and not rows else []
     return dict(task=t, groups=groups, winner=winner, eligible=len(rows), excluded=excluded,
+                alternatives=choices,
                 waiting=[C.explain(p) for p in pending], stress=stress)
 
 
@@ -123,7 +145,7 @@ def handle(db, path, d):
         items = []
         for i, case in enumerate(cases):
             try:
-                items.append(trial(db, case, roster, stress))
+                items.append(trial(db, case, roster, stress, suggest=len(cases) == 1 and not stress))
             except ValueError as exc:
                 raise ValueError(f"第 {i+1} 单 · {exc}") from exc
         return dict(items=items, **summary(items))

@@ -480,3 +480,13 @@
     font-size: 17px;
   }
 }
+.dp .d-option {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  text-align: left;
+  background: #f2f7ed;
+}
+.dp .d-empty:has(+ h3) {
+  padding: 30px 8px;
+}

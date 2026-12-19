@@ -144,7 +144,18 @@ window.FD15 = (() => {
       <p class="d-note">${stress ? "本次仅演练递补，不产生订单或积分流水。" : "从 20 位虚构同学中筛选。先问最多三人，无人接再扩大。"}</p>
       ${groups(stress ? r : { groups: r.groups.slice(0, 1) }, !stress)}
       ${!stress && group && r.eligible > group.people.length ? `<details><summary>后备候选 · ${r.eligible - group.people.length} 人，尚未询问</summary>${[...r.groups.slice(1).flatMap((g) => g.people), ...r.waiting].map((p) => `<p><b>${esc(p.name)} · ${p.score}</b>　${esc(p.reason)}</p>`).join("")}</details>` : ""}
+      ${r.alternatives.length ? "<h3>可选调整</h3><p>仅重新试算。更换取餐点前，请确认有同款餐品。</p>" + r.alternatives.map((v, i) => `<button class="d-option" data-choice="${i}">${v.pickup ? "改从" + esc(spotName(v.pickup)) + "取餐" : "最晚改为 " + tm(v.deadline)} · ${v.eligible} 人符合 →</button>`).join("") : ""}
       ${more(r)}`;
+      box.querySelectorAll("[data-choice]").forEach(
+        (btn) =>
+          (btn.onclick = () => {
+            const alt = r.alternatives[+btn.dataset.choice];
+            if (alt.pickup) draft.one.pickup = alt.pickup;
+            else draft.one.deadline = alt.deadline;
+            save();
+            single();
+          }),
+      );
       if (scroll && innerWidth <= 760)
         box.scrollIntoView({ behavior: "smooth" });
       if (el("d-go")) el("d-go").onclick = () => confirmOrder(r.task);
