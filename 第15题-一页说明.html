@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>饭搭 fanda · 顺路匹配与派单</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#163a2b;font:14px/1.65 "PingFang SC",sans-serif;background:#fff}main{width:210mm;padding:44px 50px 32px;margin:auto}header,footer,.run{display:flex;justify-content:space-between;align-items:center}header{font-size:14px;font-weight:600;letter-spacing:1px;border-bottom:1px solid #b7c9c1;padding-bottom:14px}header img{width:30px;vertical-align:middle;margin-right:9px}h1{font-size:34px;letter-spacing:-.6px;margin:20px 0 2px;line-height:1.45}p{margin:0 0 10px}a{color:#125d42}h2{margin:22px 0 8px;font-size:19px}div.run{padding:17px 22px;background:#125d42;color:white;border-radius:14px;margin:18px 0 6px}.run span{display:block;font-size:12px;color:#e4f2ea}.run strong{font-size:25px}.run section:last-child strong{color:#ffd47f}small,footer{color:#52685d;font-size:12px}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:10px 6px 10px 0;border-bottom:1px solid #dbe6de;vertical-align:top}td:first-child{width:144px;font-weight:650}td b{color:#187353;margin-right:9px}aside{border-radius:12px;background:#f0f5ec;padding:14px 17px;margin:15px 0}aside p{margin:3px 0}.no{font-weight:650;color:#125d42;margin-right:10px}footer{padding-top:12px;border-top:1px solid #cfdbd3;margin-top:17px}h3{font-size:14px;margin:0 0 6px}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style><main>
+<header><span><img src="app/logo.svg">饭搭　fanda</span><span>SAIG 2026　 /　 T02　 /　 #15</span></header>
+<h1>顺路匹配与派单</h1>
+<p>饭搭从 20 位虚构同学中选出最顺路的人，每轮最多询问 3 位。只有接单方本人确认后，订单才进入双方核对与担保交接。</p>
+<div class="run"><section><span>双端脚本测试</span><strong>10 / 10 单</strong></section><section><span>实际派单轮数</span><strong>12 轮</strong></section><section><span>平均每单</span><strong>1.2 轮</strong></section><section><span>单轮最多</span><strong>3 人</strong></section></div>
+<small>两笔首轮三人全部婉拒，其余八笔首轮接单。结果来自本机虚构角色，现场验收由导师另行出题。</small>
+<h2>五分钟现场演示</h2>
+<p><span class="no">01</span>解压后双击「启动饭搭.command」，进入 <a href="http://127.0.0.1:18315/#dispatch">顺路匹配</a>。改取餐点、时限或积分，点「查看匹配」。展开未入选原因，比较排在前面的三位，再点「首轮全拒演练」查看递补。</p>
+<p><span class="no">02</span>进入 <a href="http://127.0.0.1:18315/#ten">十单复测</a>，按导师给出的十条虚构求助修改表格，点「复测十单」。点每行结果看逐轮记录，可带入单笔派单。模拟按意愿固定抽样，仅供试算，不向真人发消息。</p>
+<p><span class="no">03</span>点「发给饭搭」并授权，再进双端演示。点「用电脑接单」和「这次不方便」，连续三次后由下一轮同学接单。回到 <a href="http://127.0.0.1:18315/#audit">派单记录</a> 查同一订单号、接单人和各轮名单，可导出 JSON。</p>
+<h2>按四项标准核验</h2>
+<table>
+<tr><td><b>35</b>十单接单效率</td><td>每发出一批邀请计一轮，助手议价不计。十单全部有人接才报平均轮数，目标 ≤ 3 轮。未接单保留在分母中，试算与本人回执分开。</td></tr>
+<tr><td><b>25</b>每轮至多三人</td><td>先排除超时、绕行超限、积分不足、不接单、拉黑与限频对象。本轮无人能接才扩邀，同一单不重复询问。候选耗尽自动退回冻结积分。</td></tr>
+<tr><td><b>20</b>排序理由</td><td>路程 35 分、空闲 25 分、意愿 20 分、信用 20 分。显示到取餐点用时、额外用时、最早交接和余量。同分按主人偏好、绕行、编号决胜。</td></tr>
+<tr><td><b>20</b>说明完整</td><td>见随包 README、实测图和复测记录。Python 3.9+、SQLite、浏览器原生页面，本机离线运行。仅用虚构信息、示意路网及虚拟积分。</td></tr>
+</table>
+<aside><h3>模型与数据边界</h3><p>本题运行使用 Dijkstra 最短路、加权排序和本地规则，不依赖推理模型。开发及测试使用 OpenAI Codex 辅助 [1]。未读取真实学生资料、定位或课表。</p></aside>
+<footer><span>[1] OpenAI (2025). <a href="https://openai.com/index/introducing-codex/">Introducing Codex</a>.</span><span>武汉市青年卡 · 豚豚　 /　 2026.12.19</span></footer>
+</main></html>
