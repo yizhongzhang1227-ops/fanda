@@ -1,5 +1,11 @@
 # 饭搭 Fanda 1.0.1 · 校园互助
 
+## 分题演示与验收材料
+
+[11 A2A 互助单](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/11)　·　[12 授权与隐私](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/12)　·　[13 积分担保](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/13)　·　[14 互助信用](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/14)　·　[15 顺路匹配](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/15)　·　[16 豚豚日记](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/16)
+
+每题独立提供演示视频、关键时码、三张前端图、两张后台图、操作说明和引用。统一运行版本为 [4f7212e](https://github.com/yizhongzhang1227-ops/fanda/tree/4f7212e779e28a42e6720ce09d6fe54f1ed2e2e9)，演示角色和积分均为虚构。
+
 **T02 #11–#16 整合版**　[操作与验收手册](饭搭-操作与验收.pdf) · [消息协议](docs/protocol.md) · [数据与部署](docs/architecture.md) · [备份恢复](docs/ops.md) · [测试结果](docs/verification.md)
 
 发单人说出需求，豚豚联系顺路的同学。本人决定是否公开交接点、接受见面和冻结积分。交接、争议、互评和日记都沿用同一个订单号。支持同一位发单人连续开单，以及不同设备配对接单。
