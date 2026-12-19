@@ -1,5 +1,9 @@
 # 饭搭 Fanda 1.0.1 · 校园互助
 
+**[进入网页版](https://yizhongzhang1227-ops.github.io/fanda/)**　·　[双角色交互演示](https://yizhongzhang1227-ops.github.io/fanda/#demo)
+
+网页在当前浏览器中执行本地规则和 SQLite，访客可操作完整双角色流程。首次打开会下载运行环境。桌面工程保留多线程并发、局域网手机配对和可选模型接口。详见[网页适配源码](https://github.com/yizhongzhang1227-ops/fanda/tree/gh-pages)。
+
 ## 分题演示与验收材料
 
 [11 A2A 互助单](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/11)　·　[12 授权与隐私](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/12)　·　[13 积分担保](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/13)　·　[14 互助信用](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/14)　·　[15 顺路匹配](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/15)　·　[16 豚豚日记](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/16)
