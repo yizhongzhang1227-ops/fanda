@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./whu.css" />
     <link rel="stylesheet" href="./persona.css" />
     <link rel="stylesheet" href="./trust.css" />
+    <link rel="stylesheet" href="./credit.css" />
     <meta name="theme-color" content="#125d42" />
     <link rel="stylesheet" href="./mobile.css" />
     <link rel="stylesheet" href="./personal.css" />
@@ -25,7 +26,7 @@
       </div>
       <footer class="fd-foot">
         <span>武汉大学文理学部示意场景　 ·　 虚拟用户与积分</span
-        ><span>非校方官方服务　 /　 饭搭 · 积分担保版</span>
+        ><span>非校方官方服务　 /　 饭搭 · 互评与信用版</span>
       </footer>
     </main>
     <nav id="dock" hidden aria-label="手机导航"></nav>
@@ -37,17 +38,18 @@
     <script src="./trust.js"></script>
     <script src="./mobile.js"></script>
     <script src="./settlement.js"></script>
+    <script src="./credit.js"></script>
     <script>
       if (location.protocol === "file:") {
         // Local files cannot make authenticated same-origin API requests.
-        const url = "http://127.0.0.1:18313/index.html#demo";
+        const url = "http://127.0.0.1:18314/index.html#credit";
         const target = document.getElementById("page");
         target.innerHTML = `<section class="fd-core fd-card fd-slim">
-          <div class="fd-brand"><img src="./logo.svg" alt="">饭搭 · 双端演示</div>
+          <div class="fd-brand"><img src="./logo.svg" alt="">饭搭 · 互助信用</div>
           <h2 style="margin-top:24px" id="localStatus">正在连接本机演示服务…</h2>
           <p class="fd-desc">如果没有自动打开，请在饭搭文件夹里双击「启动饭搭.command」，等服务启动后点击下方按钮。</p>
           <div class="fd-actions">
-            <a class="fd-link primary" href="${url}">进入双端演示</a>
+            <a class="fd-link primary" href="${url}">查看互助信用</a>
             <a class="fd-link" href="../饭搭-接单与发单实机图解.html">离线查看七步图解</a>
           </div></section>`;
         const probe = new Image();
@@ -59,7 +61,7 @@
         }
         probe.onload = () => { clearTimeout(timeout); location.replace(url); };
         probe.onerror = showHelp;
-        probe.src = "http://127.0.0.1:18313/logo.svg";
+        probe.src = "http://127.0.0.1:18314/logo.svg";
       } else {
         const boot = document.createElement("script");
         boot.src = "/app.js";
