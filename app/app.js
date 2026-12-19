@@ -39,6 +39,7 @@ const when = (ts) =>
 const titles = {
   home: "帮我带饭",
   room: "我的订单",
+  dispatch: "顺路匹配",
   map: "取餐路线",
   escrow: "积分担保",
   credit: "互助信用",
@@ -321,7 +322,7 @@ async function init() {
 function header() {
   if (demoMode()) return duoHeader();
   if (mobileHeader()) return;
-  const nav = Object.entries(titles).filter(([k]) => k !== "credit");
+  const nav = Object.entries(titles).filter(([k]) => k !== "credit" && k !== "map");
   $("top").innerHTML =
     `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#home"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "武汉大学 · 校园互助"}</small></span></a>
     ${guest ? chip("接单端") : `<nav class="fd-nav">${nav.map(([k, v]) => `<a class="${page === k ? "on" : ""}" href="#${k}">${v}${k === "room" && active(S.order) ? " •" : ""}</a>`).join("")}</nav>`}
@@ -369,6 +370,8 @@ async function render() {
     page = guest
       ? "room"
       : location.hash.slice(1) || (active(v.order) ? "room" : "home");
+    if (["ten","audit"].includes(page)) page = "dispatch";
+    if (mobileOwner && page === "dispatch") page = "map";
     if (page === "new") page = "home";
     if (page === "privacy") page = "personality";
     if (demoMode()) {
@@ -383,6 +386,7 @@ async function render() {
     header();
     if (page === "home") return home();
     if (page === "room") return room();
+    if (page === "dispatch") return await FD15.mount();
     if (page === "map") return campus();
     if (page === "escrow") return await loadAccount();
     const o = S.order;
@@ -439,6 +443,7 @@ async function sync() {
       if ($("offline")) $("offline").hidden = true;
       return;
     }
+    if (page === "dispatch" && newOrder && location.hash === "#audit") await FD15.live();
     if (newOrder && $("ongoing")) $("ongoing").innerHTML = promptOrder(v.order);
     if (
       page === "escrow" &&
@@ -907,7 +912,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {

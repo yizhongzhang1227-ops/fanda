@@ -15,7 +15,7 @@ const glyphs = {
   phone: "M6 2 H18 V22 H6 Z M11 18H13",
 };
 function glyph(k) {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`;
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k === "dispatch" ? "map" : k]}"/></svg>`;
 }
 function mobileNav() {
   let nav = $("dock");
@@ -24,7 +24,7 @@ function mobileNav() {
   nav.innerHTML = [
     ["home", "带饭"],
     ["room", "订单"],
-    ["map", "路线"],
+    mobileOwner ? ["map", "路线"] : ["dispatch", "匹配"],
     ["escrow", "积分"],
     ["personality", "我的"],
   ]
@@ -141,6 +141,7 @@ async function beginMobile() {
 }
 phoneMedia.addEventListener("change", () => {
   if (S && !mobileOwner) {
+    if (page === "dispatch") return header();
     if (["personality", "diary", "escrow", "credit"].includes(page)) {
       header();
       const old = target.querySelector(".fd-tabs,.m-links");
