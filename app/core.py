@@ -41,7 +41,7 @@ def data_home():
     )
 
 
-HOME = data_home() if os.environ.get("FD3_DATA") else data_home() / "escrow13"
+HOME = data_home() if os.environ.get("FD3_DATA") else data_home() / "diary16"
 HOME.mkdir(parents=True, exist_ok=True, mode=0o700)
 DB = HOME / "campus.sqlite3"
 buyer = "P00"

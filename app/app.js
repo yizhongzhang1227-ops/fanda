@@ -42,7 +42,7 @@ const titles = {
   map: "取餐路线",
   escrow: "积分担保",
   credit: "互助信用",
-  diary: "互助日记",
+  diary: "豚豚日记",
   personality: "我的助手",
 };
 let S = null,
@@ -253,7 +253,7 @@ async function fillHistory() {
       v.orders
         .map(
           (o) =>
-            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div>${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div>`,
+            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div><div>${btn("日记","DiaryUI.openOrder('"+o.id+"')","sm")}${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div></div>`,
         )
         .join("") || '<p class="fd-desc">完成第一笔后可在这里回看。</p>';
   } catch (e) {
@@ -388,10 +388,11 @@ async function render() {
     const o = S.order;
     target.innerHTML =
       `<div id="ongoing">${promptOrder(o)}</div>` +
-      subnav(["personality", "diary", "credit"]) +
+      (page==="diary"&&!compact()?"":subnav(["personality", "diary", "credit"])) +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
     if (page === "credit") await TrustUI.mount(el, api, page, S.actor);
+    else if (page==="diary") await DiaryUI.mount(el,api);
     else await PersonaUI.mount(el, api, page, S.actor);
   } catch (e) {
     if (n === seq) mountErr(e);
@@ -448,6 +449,7 @@ async function sync() {
       if ($("confirmButton")) closeM();
       await loadAccount();
     }
+    if (page === "diary" && (newOrder || prefs)) await target.querySelector(".jr")?.refreshBook?.();
     if (page === "room" && newOrder) {
       if (
         $("modal").open &&
@@ -782,8 +784,9 @@ function buttons(o) {
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
   else if (!guest && term.includes(o.state))
-    actions = link("再发一单", "new", "primary") + link("查看日记", "diary");
+    actions = link("再发一单", "new", "primary");
   if (!guest && o.state === "rate") actions += orderEntry();
+  if (!guest) actions += btn("本单日记", "DiaryUI.openOrder('"+o.id+"')", "sm");
   return actions ? `<div class="fd-actions actline">${actions}</div>` : "";
 }
 function ratings(o) {
@@ -907,7 +910,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("豚豚日记", "diary", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {
@@ -1001,7 +1004,7 @@ function duoBuyer(o) {
   const [title, note] = caption(o);
   return `<div><h2>${esc(title)}</h2><p class="fd-desc">${esc(note)}</p></div>
  <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${fundLine(o)}${ratings(o)}
- ${term.includes(o.state) ? `<div class="fd-actions">${btn("再演示一单", "duoFresh()", "primary")}${link("看日记", "diary", "sm")}</div>` : buttons(o)}`;
+ ${term.includes(o.state) ? `<div class="fd-actions">${btn("再演示一单", "duoFresh()", "primary")}${btn("本单日记", "DiaryUI.openOrder('"+o.id+"')", "sm")}</div>` : buttons(o)}`;
 }
 function demoActions() {
   return `<div class="fd-actions duo-choice">${btn(S.order?.state === "rate" ? "在电脑补评上一单" : "用电脑接单", "duoConnect(false)", "primary lg", "duoLocal")}${btn("生成接单码", "duoConnect(true)", "", "duoQR")}</div>`;
