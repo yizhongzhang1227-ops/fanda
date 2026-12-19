@@ -3,6 +3,8 @@
 import json
 import os
 import re
+import subprocess
+import saig
 import threading
 import time
 import urllib.error
@@ -30,11 +32,18 @@ def endpoint_allowed(url):
 
 URL = os.environ.get("FANDA_API_URL", "").strip()
 KEY = os.environ.get("FANDA_API_KEY", "").strip()
-MODEL = os.environ.get("FANDA_MODEL", "").strip()
-READY = bool(
-    re.fullmatch(r"[A-Za-z0-9_./:+-]{1,120}", MODEL)
-    and endpoint_allowed(URL)
-    and (not KEY or KEY not in MODEL)
+# An explicitly empty model with no endpoint is the legacy offline configuration.
+MODEL = os.getenv("FANDA_MODEL", saig.DEFAULT).strip()
+if URL and not MODEL:
+    MODEL = saig.DEFAULT
+BRIDGE = not URL and not KEY and MODEL == saig.DEFAULT and saig.available()
+READY = os.getenv("FANDA_OFFLINE") != "1" and bool(
+    BRIDGE
+    or (
+        re.fullmatch(r"[A-Za-z0-9_./:+-]{1,120}", MODEL)
+        and endpoint_allowed(URL)
+        and (not KEY or KEY not in MODEL)
+    )
 )
 NAMES = "小满 青禾 可可 阿澈 南星 泡泡 花卷 云朵 大麦 七七 叶子 圆圆 麦芽 沐言 一一 方糖 石头 橙子 晓月 竹青 乐乐".split()
 PREF = ["按时送达", "少花积分", "尽早送达"]
@@ -97,27 +106,30 @@ def model(role, data):
         "stream": False,
     }
     try:
-        raw = json.dumps(payload, ensure_ascii=False).encode()
-        headers = {"Content-Type": "application/json"}
-        if KEY:
-            headers["Authorization"] = "Bearer " + KEY
-        req = urllib.request.Request(URL, data=raw, headers=headers)
-        with urllib.request.build_opener(StopRedirect()).open(
-            req, timeout=22
-        ) as response:
-            result = json.loads(response.read(600000))
-        answer = result["choices"][0]["message"]["content"]
+        if BRIDGE:
+            answer = saig.complete(payload, timeout=12)
+        else:
+            raw = json.dumps(payload, ensure_ascii=False).encode()
+            headers = {"Content-Type": "application/json"}
+            if KEY:
+                headers["Authorization"] = "Bearer " + KEY
+            req = urllib.request.Request(URL, data=raw, headers=headers)
+            with urllib.request.build_opener(StopRedirect()).open(
+                req, timeout=22
+            ) as response:
+                result = json.loads(response.read(600000))
+            answer = result["choices"][0]["message"]["content"]
         if not isinstance(answer, str) or (KEY and KEY in answer):
             raise Issue("模型响应校验未通过。")
         v = json.loads(answer[answer.index("{") : answer.rindex("}") + 1])
         if not isinstance(v, dict):
             raise ValueError
         return v
-    except TimeoutError:
+    except (TimeoutError, subprocess.TimeoutExpired):
         raise Issue("模型请求超时。")
     except urllib.error.HTTPError as e:
         raise Issue("模型接口 HTTP " + str(e.code))
     except (TypeError, ValueError, IndexError, KeyError):
         raise Issue("模型返回的格式不完整。")
-    except OSError:
+    except (OSError, subprocess.SubprocessError):
         raise Issue("暂时无法连接模型服务。")

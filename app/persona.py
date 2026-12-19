@@ -9,6 +9,7 @@ import time
 import unicodedata
 
 import whu
+import llm
 
 NAMES = "小满 青禾 可可 阿澈 南星 泡泡 花卷 云朵 大麦 七七 叶子 圆圆 麦芽 沐言 一一 方糖 石头 橙子 晓月 竹青 乐乐".split()
 STYLES = ("温柔", "活泼", "利落")
@@ -71,6 +72,9 @@ def init(db):
         actor = _pid(i)
         existing = json.loads(rows.get(actor, "{}"))
         defaults = _default(actor)
+        # Never change saved choices or opt an existing profile into online service.
+        if not rows and i == 0 and llm.READY:
+            defaults["useModel"] = True
         if defaults.keys() - existing.keys():
             _store(db, actor, {**defaults, **existing})
 

@@ -52,7 +52,7 @@ const JX = (() => {
     <label><input type="checkbox" id="jxPlace" onchange="JX.change()">向受邀方公开餐品、${esc(spotName(t.pickup))}与${esc(spotName(t.dest))}</label>
     <label><input type="checkbox" id="jxMeet" onchange="JX.change()">允许询问见面意愿，交接前我再确认</label>
     <label><input type="checkbox" id="jxPay" onchange="JX.change()">冻结上限 ${t.points} 积分，确认收餐后按约放款</label>
-    ${t.mode === "model" ? "本单使用已开启的协商模型。" : ""}</span>`;
+    ${t.mode === "model" ? `本单协商使用 ${esc(window.fandaModelName)} [1]，只发送模拟时间、积分及本轮条件。可在「我的助手」关闭。` : ""}</span>`;
   }
   function inside(o, isHelper) {
     if (!o) return "";

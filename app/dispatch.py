@@ -31,13 +31,14 @@ def plan(db, case):
         ideal=min(points, prefs["ideal"]),
         target=max(now, deadline - 15),
         rounds=3,
-        mode="local",
+        mode="model" if prefs["useModel"] and C.llm.READY else "local",
         timeout=900,
     )
 
 
 def publish(db, data):
     t = plan(db, data.get("case"))
+    C.ok(data["case"].get("mode", "local") == t["mode"], "协商方式已变化，请重新预览并授权。")
     prefs = C.persona.settings(db, C.buyer)
     C.ok(
         t["points"] <= prefs["points"],

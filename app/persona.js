@@ -108,19 +108,19 @@
     return `<label class="pp-field" for="pp-${key}">${label}
       <select name="${key}" id="pp-${key}">${opts}</select></label>`;
   }
-  function toggle(key, name, desc, checked) {
+  function toggle(key, name, desc, checked, disabled = false) {
     return `<label class="pp-toggle" for="pp-${key}">
       <span><strong>${E(name)}</strong><small>${E(desc)}</small></span>
-      <input type="checkbox" role="switch" class="pp-switch" name="${key}" id="pp-${key}" ${checked ? "checked" : ""}>
+      <input type="checkbox" role="switch" class="pp-switch" name="${key}" id="pp-${key}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>
     </label>`;
   }
   function profile(v) {
     const a = v.settings,
       places = v.spots.map((p) => [p.id, p.name]),
-      modelHint =
-        window.fandaHasModel === true
-          ? "默认在本机处理。开启后，仅将模拟时间、积分、轮次和本机建议发给模型服务。服务不可用时自动回到本地。"
-          : "当前未配置模型，使用本地规则。开启并配置服务后，仅向模型发送模拟时间、积分、轮次和本机建议。";
+      model = window.fandaModelName,
+      modelHint = model
+        ? `${model === "deepseek-v4.1-flash-1214" ? "SAIG · DeepSeek V4.1 Flash 1214 · " : ""}${model} [1]。授权发单后，仅发送虚拟时间、积分及本轮条件。异常时改用本地规则。关闭后仅本地协商。`
+        : "未连接模型服务，当前仅在本机协商。已保存的偏好保持不变。";
     return (
       title("我的助手", "记住平时的习惯，下次只管说想吃什么。") +
       `<form class="pp-prefs" novalidate>
@@ -169,7 +169,8 @@
                   .join("")}
               </div>
               <div class="pp-note" aria-live="polite"><small>语气示例</small><p data-pp-blurb>${E(theme(a.style).blurb)}</p></div>
-              ${toggle("useModel", "使用可选模型", modelHint, a.useModel)}
+              ${toggle("useModel", "委托与派单协商", modelHint, !!model && a.useModel, !model)}
+              ${model ? '<p class="pp-muted">[1] 模型和发送范围见项目说明「模型与数据范围」。</p>' : ""}
             </section>
           </div>
           <details class="pp-section pp-advanced">
@@ -248,7 +249,7 @@
       points,
       style: v.styles[picked("style")],
       preference: v.prefs[picked("pref")],
-      useModel: data.has("useModel"),
+      useModel: window.fandaModelName ? data.has("useModel") : v.settings.useModel,
       shareBlock: data.has("shareBlock"),
       sharePreference: data.has("sharePreference"),
       limit: Number(value("limit")),

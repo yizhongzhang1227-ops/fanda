@@ -8,7 +8,7 @@
 
 [11 A2A 互助单](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/11)　·　[12 授权与隐私](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/12)　·　[13 积分担保](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/13)　·　[14 互助信用](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/14)　·　[15 顺路匹配](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/15)　·　[16 豚豚日记](https://github.com/yizhongzhang1227-ops/fanda/tree/review-20261219/16)
 
-每题独立提供演示视频、关键时码、三张前端图、两张后台图、操作说明和引用。统一运行版本为 [4f7212e](https://github.com/yizhongzhang1227-ops/fanda/tree/4f7212e779e28a42e6720ce09d6fe54f1ed2e2e9)，演示角色和积分均为虚构。
+每题独立提供演示视频、关键时码、三张前端图、两张后台图、操作说明和引用。原评审录像与材料对应版本为 [4f7212e](https://github.com/yizhongzhang1227-ops/fanda/tree/4f7212e779e28a42e6720ce09d6fe54f1ed2e2e9)，演示角色和积分均为虚构。
 
 **T02 #11–#16 整合版**　[操作与验收手册](饭搭-操作与验收.pdf) · [消息协议](docs/protocol.md) · [数据与部署](docs/architecture.md) · [备份恢复](docs/ops.md) · [测试结果](docs/verification.md)
 
@@ -65,8 +65,17 @@ python3 -B tools/ops.py health
 
 本产品是本地单服务交付版，采用虚构角色、校园示意路线与虚拟积分。服务端不提供真实支付、身份核验或多租户权限管理。仅在可信设备上运行。运行库在工程目录外，第一次使用为空。不自动合并六个分题库，避免重复扣分、编号冲突及历史授权混用。
 
-默认运行不请求外部模型。使用 OpenAI Codex [1] 辅助开发、插画编程与测试。语义风控支持可选 DeepSeek 赛事适配器 [2]，调用名为 deepseek-v4.1-flash-1214；具体服务端权重未核验。协商可另配兼容接口。整合版默认离线，另用赛事通道做了三轮在线对照。启用前请看[发送范围](docs/architecture.md)。豚豚形象仅用于本题，不得另作商用。二维码库见[第三方许可](app/assets/QR-LICENSE.txt)。
+| 功能 | 协商与隐私处理 |
+|---|---|
+| 桌面版普通委托与顺路派单 | 新运行库有可用通道时，协商默认选用 SAIG 分发的 DeepSeek V4.1 Flash 1214，调用名为 `deepseek-v4.1-flash-1214` [2][3]。在「我的助手」可关闭。已保存的用户偏好保持不变。 |
+| 桌面版来信风险分类 | 默认模型相同，需在「界限 → 权限与防骚扰」单独开启。来信遮盖后才可送检，回复由本地规则选择。 |
+| 公开网页版 | 仅读写当前浏览器。协商与风险识别均执行本地规则，不加载模型或使用赛事额度。 |
+| 两个版本的订单与账本 | 餐品提取、路线、匹配排序、本人授权、结算、评分与日记按本地规则执行。模型不能代人确认或记账。 |
+
+赛事适配器由本机另行提供。缺少通道、超时或输出不合规时使用本地规则。设置 `FANDA_OFFLINE=1` 后启动可强制离线。接口配置与发送范围见[模型与数据范围](docs/architecture.md#模型与数据范围)。实际服务端权重未核验。开发辅助使用 OpenAI Codex [1]。豚豚形象仅限本题，禁止另作商用。二维码库见[第三方许可](app/assets/QR-LICENSE.txt)。
 
 [1] OpenAI (2025). [Introducing Codex](https://openai.com/index/introducing-codex/).
 
-[2] DeepSeek. [Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/). 接口格式参考，实际赛事型号由本机适配器配置。
+[2] DeepSeek. [Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/)，仅用于核对兼容接口格式。
+
+[3] [赛事调用标识与校验](app/saig.py)及[虚构订单联调](docs/verification.md#赛事模型路由复测)。赛事标识来自本机赛道适配器，不代表公开 API 的可用型号。

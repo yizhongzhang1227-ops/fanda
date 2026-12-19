@@ -35,7 +35,9 @@
 整合回归使用离线模式。另以虚构信息经已配置的赛事通道测试三轮在线协商和语义分类。未加载模型权重。路网、评分、记账、事件归纳、模板语气和 SVG 均本地运行。开发辅助工具为 OpenAI Codex [1]。
 
 - 隐私语义分类可选。配置本机赛事适配器时，代码使用赛事请求名 deepseek-v4.1-flash-1214，服务端权重未独立核验。兼容接口参考 [2]。可设 JIEXIAN_URL、JIEXIAN_MODEL、JIEXIAN_KEY；使用新库时默认不开启分类。「界限」中开启后，经基础遮盖的虚构来信和至多四条同单同人上文可能送入模型。回复由规则选取。JIEXIAN_OFFLINE=1 强制关闭此通道。
-- 协商接口另行配置 FANDA_API_URL、FANDA_MODEL、FANDA_API_KEY，再在「我的助手」启用。发送拟议时间、积分和本轮条件。输出必须通过本地约束，异常回退规则。部署时不要把密钥写进仓库或交付包。完全离线时同时清空 FANDA_MODEL、FANDA_API_URL 和 FANDA_API_KEY。
+- 新运行库在有通道时默认开启普通委托和顺路派单的协商模型。已保存的开关优先，可在「我的助手」修改。预览和十单模拟仍使用本地算法。发单经逐项确认后，助手只向模型发送虚拟时间、积分、轮次和拟议条件。响应需通过本地校验。失效时退回本地规则。
+- 默认通道使用另行部署的赛事适配器 [3]。普通委托与派单可通过 FANDA_API_URL、FANDA_MODEL、FANDA_API_KEY 指定兼容的聊天补全服务，来信分类使用独立的 JIEXIAN_* 配置。只有网址和密钥时默认请求 `deepseek-v4.1-flash-1214`，指定的其他模型优先。缺少赛事通道及兼容服务时按本地规则处理。桌面启动前设置 FANDA_OFFLINE=1 可关闭两个通道。请勿把密钥写进仓库或交付包。
+- 公开网页版在浏览器内以 SQLite 保存模拟数据，协商与风险识别都只用规则。网页不加载或调用在线模型，也不提供公共推理代理。
 - 分享图只呈现概括后的节点和状态。账单、订单导出、维护快照有业务内容，只用于私下核对。豚豚形象仅限本题，禁止其他商业用途。
 
 ## 进入真实生产环境前
@@ -44,4 +46,6 @@
 
 [1] OpenAI (2025). [Introducing Codex](https://openai.com/index/introducing-codex/).
 
-[2] DeepSeek. [Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/).
+[2] DeepSeek. [Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/)，仅核对接口格式。
+
+[3] [SAIG 适配器调用约束](../app/saig.py)和[模型联调记录](verification.md#赛事模型路由复测)。本机适配器返回的赛事标识与请求一致，服务端权重未独立核验。

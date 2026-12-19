@@ -390,7 +390,7 @@ async function render() {
     let v = await api("/api/state");
     if (n !== seq) return;
     S = v;
-    window.fandaHasModel = !!v.model;
+    window.fandaModelName = v.model || "";
     labOpen = false;
     page = guest
       ? "room"

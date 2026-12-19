@@ -1,15 +1,12 @@
 """One-way risk classification. Neither profiles nor outbound answers cross this boundary."""
 
-from pathlib import Path
+import saig
 import subprocess, json, os, urllib.request, threading, time, re
 from urllib.parse import urlsplit
 
-BRIDGE = Path.home() / "Library/Application Support/SAIG-Fanda/赛事通道.mjs"
-HOST = Path("/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness")
-API = os.getenv("JIEXIAN_URL", "")
-KEY = os.getenv("JIEXIAN_KEY", "")
-DEFAULT = "deepseek-v4.1-flash-1214"
-MODEL = os.getenv("JIEXIAN_MODEL", "") if API else DEFAULT
+API = os.getenv("JIEXIAN_URL", "").strip()
+KEY = os.getenv("JIEXIAN_KEY", "").strip()
+MODEL = os.getenv("JIEXIAN_MODEL", "").strip() or saig.DEFAULT
 MODE = "local"
 if API and re.fullmatch(r"[\w./:+-]{1,90}", MODEL) and (not KEY or KEY not in MODEL):
     addr = urlsplit(API)
@@ -25,9 +22,9 @@ if API and re.fullmatch(r"[\w./:+-]{1,90}", MODEL) and (not KEY or KEY not in MO
         )
     ):
         MODE = "api"
-elif not API and HOST.is_file() and BRIDGE.is_file():
+elif not API and not KEY and MODEL == saig.DEFAULT and saig.available():
     MODE = "bridge"
-if os.getenv("JIEXIAN_OFFLINE") == "1":
+if os.getenv("JIEXIAN_OFFLINE") == "1" or os.getenv("FANDA_OFFLINE") == "1":
     MODE = "local"
 if MODE == "local":
     MODEL = ""
@@ -75,19 +72,9 @@ def classify(history, line):
             stream=False,
         )
         if MODE == "bridge":
-            payload["thinking"] = {"type": "disabled"}
-        raw = json.dumps(payload, ensure_ascii=False).encode()
-        if MODE == "bridge":
-            out = subprocess.run(
-                [str(HOST), str(BRIDGE)],
-                input=raw,
-                capture_output=True,
-                env={**os.environ, "ELECTRON_RUN_AS_NODE": "1"},
-                timeout=9,
-                check=True,
-            )
-            content = json.loads(out.stdout)["answer"]
+            content = saig.complete(payload, timeout=9)
         else:
+            raw = json.dumps(payload, ensure_ascii=False).encode()
             headers = {"Content-Type": "application/json"}
             if KEY:
                 headers["Authorization"] = "Bearer " + KEY
