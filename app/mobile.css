@@ -24,9 +24,9 @@
   }
 }
 body.is-phone {
-  background: #f6f7f1;
-  color: #183b30;
-  --action: #106444;
+  background: var(--look-page, #f6f7f1);
+  color: var(--look-text, #183b30);
+  --action: var(--look-accent, #106444);
   --dock: calc(68px + env(safe-area-inset-bottom));
   padding-bottom: var(--dock);
   -webkit-text-size-adjust: 100%;
@@ -36,7 +36,7 @@ body.is-peer {
 }
 .is-phone .fd-top {
   padding: env(safe-area-inset-top) 0 0;
-  background: #fff;
+  background: var(--look-surface, #fff);
 }
 .is-phone .m-head {
   display: flex;
@@ -62,7 +62,7 @@ body.is-peer {
 }
 .m-who {
   font-size: 12px;
-  color: #567767;
+  color: var(--look-muted, #567767);
   white-space: nowrap;
 }
 .m-credit {
@@ -70,8 +70,8 @@ body.is-peer {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #75470c;
-  background: #fff4d3;
+  color: var(--look-text, #75470c);
+  background: var(--look-subtle, #fff4d3);
   padding: 5px 11px;
   border-radius: 30px;
   font-size: 13px;
@@ -100,8 +100,8 @@ body.is-peer {
   align-items: center;
   justify-content: center;
   height: var(--dock);
-  border-top: 1px solid #dce4d8;
-  background: #fffffff9;
+  border-top: 1px solid var(--look-line, #dce4d8);
+  background: var(--look-surface, #fffffff9);
   padding: 4px max(env(safe-area-inset-left), 4px)
     calc(env(safe-area-inset-bottom) + 4px);
   box-shadow: 0 -4px 18px #17402608;
@@ -117,7 +117,7 @@ body.is-peer {
   font-weight: 550;
   font-size: 12px;
   text-decoration: none;
-  color: #687970;
+  color: var(--look-muted, #687970);
   position: relative;
   height: 100%;
 }
@@ -126,7 +126,7 @@ body.is-peer {
   color: var(--action);
 }
 #dock a[aria-current] svg {
-  background: #dbefdc;
+  background: var(--look-tint, #dbefdc);
   border-radius: 18px;
 }
 #dock svg {
@@ -174,10 +174,10 @@ body.is-peer {
   align-items: center;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(108deg, #fff0cc, #fbe0a9);
+  background: var(--look-subtle, linear-gradient(108deg, #fff0cc, #fbe0a9));
   border-radius: 18px;
   min-height: 122px;
-  border: 1px solid #f4e0b1;
+  border: 1px solid var(--look-line, #f4e0b1);
 }
 .is-phone .m-hero > div {
   padding: 15px 0 15px 17px;
@@ -208,17 +208,17 @@ body.is-peer {
   font-weight: 600;
   font-size: 11px;
   letter-spacing: 0.03em;
-  color: #805824;
+  color: var(--look-text, #805824);
 }
 .is-phone .m-hero h1 {
   letter-spacing: -1px;
   font-size: clamp(20px, 5.8vw, 27px);
   margin: 5px 0 4px;
-  color: #15472f;
+  color: var(--look-text, #15472f);
 }
 .is-phone .m-hero p {
   font-size: 12px;
-  color: #345442;
+  color: var(--look-text, #345442);
 }
 .m-compose .fd-card {
   margin-top: 12px;
@@ -232,8 +232,8 @@ body.is-peer {
   margin: 12px 0 9px;
   padding: 12px;
   line-height: 1.55;
-  background: #fcfdf8;
-  border-color: #d0dbce;
+  background: var(--look-subtle, #fcfdf8);
+  border-color: var(--look-line, #d0dbce);
 }
 .m-chips {
   display: flex;
@@ -245,7 +245,7 @@ body.is-peer {
   padding: 7px 5px;
   min-height: 39px;
   font-size: 13px;
-  background: #f0f5ed;
+  background: var(--look-subtle, #f0f5ed);
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -272,7 +272,7 @@ body.is-peer {
   min-width: 55%;
 }
 .is-phone p.m-note {
-  color: #67796c;
+  color: var(--look-muted, #67796c);
   line-height: 1.5;
   font-size: 12px;
   margin: 6px 0 13px;
@@ -293,7 +293,7 @@ body.is-peer {
   border-radius: 16px;
   margin: 11px 0;
   padding: 6px;
-  background: #fff;
+  background: var(--look-surface, #fff);
   border: 1px solid var(--fdb);
 }
 .m-links a {
@@ -302,7 +302,7 @@ body.is-peer {
   align-items: center;
   gap: 4px;
   text-decoration: none;
-  color: #215a43;
+  color: var(--look-text, #215a43);
   flex: 1;
   justify-content: center;
   font-size: 12px;
@@ -317,7 +317,7 @@ body.is-peer {
 }
 .m-links a:active,
 .m-links a.selected {
-  background: #e3f1e0;
+  background: var(--look-tint, #e3f1e0);
 }
 .is-phone .fd-foot {
   display: grid;
@@ -425,14 +425,14 @@ body.is-peer {
   margin-top: 12px;
 }
 .is-phone .fd-core .fd-friend {
-  border: 1px solid #dfebdb;
+  border: 1px solid var(--look-line, #dfebdb);
   border-radius: 14px;
   padding: 12px;
   margin-top: 10px;
 }
 .is-phone .fd-core .fd-friend:has(.amber) {
-  border-color: #ecd49d;
-  background: #fffaf1;
+  border-color: var(--look-line, #ecd49d);
+  background: var(--look-subtle, #fffaf1);
 }
 .is-phone .fd-friend .fd-actions {
   margin-top: 8px;
@@ -548,10 +548,10 @@ body.is-peer {
 /* Touch layouts for the route, personal settings and ledger modules. */
 @media (max-width: 760px) {
   :is(.wm-lab, .ffp, .fdtr) {
-    --wm-green: #125d42;
-    --p-green: #125d42;
-    --ft-accent: #125d42;
-    --wm-line: #dee7da;
+    --wm-green: var(--look-accent, #125d42);
+    --p-green: var(--look-accent, #125d42);
+    --ft-accent: var(--look-accent, #125d42);
+    --wm-line: var(--look-line, #dee7da);
     width: 100%;
     min-width: 0;
     -webkit-text-size-adjust: 100%;
@@ -621,7 +621,7 @@ body.is-peer {
     width: 100%;
     padding: 4px;
     gap: 3px;
-    background: #e5ede1;
+    background: var(--look-tint, #e5ede1);
     border-radius: 13px;
   }
   .wm-title .wm-toggle button,
@@ -937,7 +937,7 @@ body.is-peer {
     flex-grow: 1;
   }
   .fdtr .fdtr-ledger {
-    border: 1px solid #dce6db;
+    border: 1px solid var(--look-line, #dce6db);
     border-radius: 11px;
     scrollbar-width: thin;
     scrollbar-color: #95b6a1 #eef4ed;
@@ -955,10 +955,10 @@ body.is-peer {
     box-shadow: 1px 0 #dce6db;
   }
   .fdtr .fdtr-ledger td:first-child {
-    background: #fff;
+    background: var(--look-surface, #fff);
   }
   .fdtr .fdtr-ledger th:first-child {
-    background: #f3f6f1;
+    background: var(--look-subtle, #f3f6f1);
   }
   .fdtr .fdtr-ledger tbody tr:last-child td {
     border-bottom: 0;
@@ -1039,7 +1039,7 @@ body.is-peer {
   .fdtr .fdtr-card:has(.fdtr-ledger) > .fdtr-row:first-child::after {
     content: "左右滑动查看明细";
     flex-basis: 100%;
-    color: #567566;
+    color: var(--look-muted, #567566);
     font-size: 12px;
   }
   .fdtr .fdtr-card .fdtr-flow b {
@@ -1067,7 +1067,7 @@ body.is-peer {
     padding: 12px;
     border: 1px solid var(--p-line);
     border-radius: 17px;
-    background: #fff;
+    background: var(--look-surface, #fff);
   }
   .ffp .pp-layout .pp-art {
     border-radius: 9px;
@@ -1089,8 +1089,8 @@ body.is-peer {
   .wm-lab .wm-title .wm-toggle .wm-sel,
   .ffp .pp-picker button[aria-pressed="true"],
   .fdtr .fdtr-heading .fdtr-tabs .fdtr-btn.active {
-    background: #125d42;
-    color: #fff;
+    background: var(--look-accent, #125d42);
+    color: var(--look-on-accent, #fff);
     box-shadow: 0 2px 5px #18372213;
   }
 }

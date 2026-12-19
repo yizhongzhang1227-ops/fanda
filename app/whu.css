@@ -1,9 +1,9 @@
 .wm-lab {
-  --wm-ink: #173e31;
-  --wm-bg: #f6f6ef;
-  --wm-soft: #576f62;
-  --wm-line: #dae5d9;
-  --wm-green: #155c44;
+  --wm-ink: var(--look-text, #173e31);
+  --wm-bg: var(--look-subtle, #f6f6ef);
+  --wm-soft: var(--look-muted, #576f62);
+  --wm-line: var(--look-line, #dae5d9);
+  --wm-green: var(--look-accent, #155c44);
   --wm-amber: #ffbf55;
   color: var(--wm-ink);
   font:
@@ -45,11 +45,11 @@
 .wm-lab input,
 .wm-lab select {
   border-radius: 10px;
-  border: 1px solid #cfdecf;
+  border: 1px solid var(--look-line, #cfdecf);
   min-width: 0;
   max-width: 100%;
   padding: 9px 12px;
-  background: #fff;
+  background: var(--look-surface, #fff);
   color: var(--wm-ink);
   font: inherit;
   font-size: 14px;
@@ -64,16 +64,16 @@
   font-weight: 600;
 }
 .wm-lab button:hover {
-  border-color: #659a7f;
-  background: #f3f9f3;
+  border-color: var(--look-strong, #659a7f);
+  background: var(--look-tint, #f3f9f3);
 }
 .wm-lab button.wm-go {
   background: var(--wm-green);
   border-color: var(--wm-green);
-  color: #fff;
+  color: var(--look-on-accent, #fff);
 }
 .wm-lab button.wm-go:hover {
-  background: #094b35;
+  background: var(--look-hover, #094b35);
 }
 .wm-lab button:disabled {
   opacity: 0.5;
@@ -101,7 +101,7 @@
   justify-content: space-between;
 }
 .wm-toggle {
-  background: #e7ede2;
+  background: var(--look-tint, #e7ede2);
   border-radius: 11px;
   padding: 4px;
   gap: 2px;
@@ -110,19 +110,19 @@
   background: none;
   padding: 6px 12px;
   border: 0;
-  color: #506858;
+  color: var(--look-muted, #506858);
   font-size: 13px;
 }
 .wm-toggle button.wm-sel {
-  background: #fff;
-  color: #105338;
+  background: var(--look-surface, #fff);
+  color: var(--look-text, #105338);
   box-shadow: 0 1px 5px #18412616;
   border-radius: 8px;
 }
 .wm-sheet,
 .wm-notes {
   padding: 18px 20px;
-  background: #fff;
+  background: var(--look-surface, #fff);
   border: 1px solid var(--wm-line);
   border-radius: 18px;
   box-shadow: 0 3px 7px #18442c03;
@@ -167,7 +167,7 @@
 }
 .wm-lab [data-error]:not(:empty) {
   margin-top: 10px;
-  color: #923712;
+  color: var(--look-warning, #923712);
   font-size: 13px;
 }
 .wm-grid {
@@ -176,11 +176,11 @@
   gap: 14px;
 }
 .wm-atlas {
-  background: #e6ecd5;
+  background: var(--look-tint, #e6ecd5);
   border-radius: 13px;
   position: relative;
   overflow: hidden;
-  border: 1px solid #cedbc5;
+  border: 1px solid var(--look-line, #cedbc5);
 }
 .wm-atlas svg.wm-map {
   width: 100%;
@@ -190,15 +190,15 @@
 }
 .wm-caption {
   padding: 6px 12px 7px;
-  background: #f3f6eb;
-  color: #637362;
+  background: var(--look-subtle, #f3f6eb);
+  color: var(--look-muted, #637362);
   font-size: 11px;
   line-height: 1.4;
   gap: 4px;
 }
 .wm-caption span:first-child {
   font-weight: 650;
-  color: #4d634e;
+  color: var(--look-text, #4d634e);
 }
 .wm-grid [data-mount] {
   margin-top: 13px;
@@ -212,12 +212,12 @@
 .wm-legend i {
   display: inline-block;
   width: 22px;
-  border-top: 3px solid #157a54;
+  border-top: 3px solid var(--look-strong, #157a54);
   margin-right: 5px;
   vertical-align: middle;
 }
 .wm-legend span:nth-child(2) i {
-  border-color: #797b94;
+  border-color: var(--look-strong, #797b94);
   border-top-style: dashed;
 }
 .wm-legend span:last-child {
@@ -226,14 +226,14 @@
 .wm-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border: 1px solid #e3ebdf;
-  background: #f6f9f3;
+  border: 1px solid var(--look-line, #e3ebdf);
+  background: var(--look-subtle, #f6f9f3);
   border-radius: 12px;
   overflow: hidden;
 }
 .wm-metrics div {
   font-size: 12px;
-  color: #5b7364;
+  color: var(--look-muted, #5b7364);
   padding: 10px 14px;
 }
 .wm-metrics strong {
@@ -247,11 +247,11 @@
   color: inherit;
 }
 .wm-metrics div:last-child {
-  background: #fff3d9;
-  color: #865515;
+  background: var(--look-subtle, #fff3d9);
+  color: var(--look-text, #865515);
 }
 .wm-metrics div:last-child strong {
-  color: #7c4a0e;
+  color: var(--look-text, #7c4a0e);
 }
 .wm-line {
   margin: 12px 0 4px;
@@ -259,8 +259,8 @@
   font-size: 13px;
 }
 .wm-chip {
-  background: #e4f2e8;
-  color: #185b3e;
+  background: var(--look-tint, #e4f2e8);
+  color: var(--look-text, #185b3e);
   padding: 5px 9px;
   border-radius: 8px;
   font-size: 12px;
@@ -282,8 +282,8 @@
   border-radius: 12px;
 }
 .wm-candidates button[aria-pressed="true"] {
-  border-color: #147651;
-  background: #eff8ef;
+  border-color: var(--look-strong, #147651);
+  background: var(--look-tint, #eff8ef);
   box-shadow: inset 0 0 0 0.5px #147651;
 }
 .wm-who {
@@ -297,17 +297,17 @@
   place-items: center;
   flex: none;
   border-radius: 50%;
-  background: #dceee1;
-  color: #1e5e44;
+  background: var(--look-subtle, #dceee1);
+  color: var(--look-text, #1e5e44);
   font-size: 16px;
 }
 .wm-candidates button:nth-child(2) .wm-who > b {
-  background: #fee7bf;
-  color: #865515;
+  background: var(--look-subtle, #fee7bf);
+  color: var(--look-text, #865515);
 }
 .wm-candidates button:nth-child(3) .wm-who > b {
-  background: #dce9f7;
-  color: #3a5c7d;
+  background: var(--look-subtle, #dce9f7);
+  color: var(--look-text, #3a5c7d);
 }
 .wm-who small {
   display: block;
@@ -348,7 +348,7 @@
   display: block;
   height: 5px;
   border-radius: 4px;
-  background: #e6ece5;
+  background: var(--look-line, #e6ece5);
 }
 .wm-score i {
   margin-top: 6px;
@@ -367,7 +367,7 @@
   line-height: 1.65;
   color: var(--wm-ink);
   padding: 12px 14px;
-  background: #f2f6f0;
+  background: var(--look-subtle, #f2f6f0);
   border-radius: 11px;
   margin: 14px 0;
 }
@@ -406,7 +406,7 @@
   margin-top: 10px;
 }
 .wm-rejects div {
-  border-top: 1px solid #e6eae3;
+  border-top: 1px solid var(--look-line, #e6eae3);
   padding-top: 5px;
 }
 .wm-batchform {
@@ -446,7 +446,7 @@
   font-weight: 600;
 }
 .wm-batchlist summary b {
-  color: #527b69;
+  color: var(--look-muted, #527b69);
 }
 .wm-batchlist summary small {
   display: block;
@@ -454,7 +454,7 @@
 }
 .wm-batchlist summary span:last-child {
   font-size: 13px;
-  color: #196846;
+  color: var(--look-text, #196846);
 }
 .wm-batchlist summary span:last-child::after {
   content: " ＋";
@@ -612,22 +612,22 @@
   font:
     600 12px/1.4 system-ui,
     sans-serif;
-  color: #155c44;
+  color: var(--look-text, #155c44);
   cursor: pointer;
-  border: 1px solid #bfd3be;
-  background: #fff;
+  border: 1px solid var(--look-strong, #bfd3be);
+  background: var(--look-surface, #fff);
   padding: 3px 8px;
   border-radius: 7px;
 }
 .wm-atlas button.wm-zoom:hover,
 .wm-expanded button.wm-zoom:hover {
-  background: #e5f1e2;
+  background: var(--look-tint, #e5f1e2);
 }
 dialog.wm-expanded {
-  background: #f6f9ef;
-  border: 1px solid #e0e9dc;
+  background: var(--look-subtle, #f6f9ef);
+  border: 1px solid var(--look-line, #e0e9dc);
   border-radius: 18px;
-  color: #224333;
+  color: var(--look-text, #224333);
   padding: 0;
   width: min(1100px, 96vw);
   max-width: 96vw;

@@ -1,5 +1,5 @@
 .cr-receipt {
-  background: #e5f4ea;
+  background: var(--look-tint, #e5f4ea);
   padding: 12px 16px;
   border-radius: 14px;
   margin-top: 12px;
@@ -9,7 +9,7 @@
   margin: 5px 0;
 }
 .cr-receipt small {
-  color: #465e51;
+  color: var(--look-text, #465e51);
 }
 .fd-modal .cr {
   margin: 14px 0 0;
@@ -46,7 +46,7 @@
 .cr-row i,
 .cr-label {
   font-size: 14px;
-  color: #607368;
+  color: var(--look-muted, #607368);
 }
 .cr p {
   line-height: 1.8;
@@ -76,20 +76,20 @@
   justify-content: space-between;
 }
 .cr-tabs {
-  background: #e8ede5;
+  background: var(--look-tint, #e8ede5);
   border-radius: 15px;
   padding: 5px;
   gap: 2px;
 }
 .cr-btn,
 .cr select {
-  background: white;
-  border: 1px solid #d5e1d6;
+  background: var(--look-surface, white);
+  border: 1px solid var(--look-line, #d5e1d6);
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
   padding: 8px 15px;
-  color: #11573f;
+  color: var(--look-text, #11573f);
 }
 .cr-tabs .cr-btn,
 .cr-btn.text {
@@ -101,14 +101,14 @@
 }
 .cr-btn:hover,
 .cr-cases button:hover {
-  background: #e1f1e6;
+  background: var(--look-tint, #e1f1e6);
 }
 .cr-btn.solid {
-  background: #155c44;
-  color: white;
+  background: var(--look-accent, #155c44);
+  color: var(--look-on-accent, white);
 }
 .cr-btn.solid:hover {
-  background: #083e2f;
+  background: var(--look-hover, #083e2f);
 }
 .cr-grid,
 .cr-cases {
@@ -118,14 +118,14 @@
 }
 .cr-card,
 .cr-cases button {
-  background: white;
-  border: 1px solid #dfe6db;
+  background: var(--look-surface, white);
+  border: 1px solid var(--look-line, #dfe6db);
   padding: 22px 26px;
   border-radius: 22px;
 }
 .cr-dark {
   background:
-    radial-gradient(ellipse at 5% 110%, #197655, transparent 68%), #094b3a;
+    var(--look-band, radial-gradient(ellipse at 5% 110%, #197655, transparent 68%), #094b3a);
   color: white;
   display: flex;
   flex-direction: column;
@@ -202,7 +202,7 @@
 .cr-track {
   height: 8px;
   border-radius: 6px;
-  background: #edf1eb;
+  background: var(--look-tint, #edf1eb);
   overflow: hidden;
   margin: 5px 0;
 }
@@ -220,7 +220,7 @@
   gap: 6px;
   flex-wrap: wrap;
   justify-content: space-between;
-  border-top: 1px solid #ebefe9;
+  border-top: 1px solid var(--look-line, #ebefe9);
   padding-top: 14px;
   font-size: 14px;
 }
@@ -231,7 +231,7 @@
 .cr-order {
   margin-top: 14px;
   padding: 16px 0 0;
-  border-top: 1px solid #e8eee6;
+  border-top: 1px solid var(--look-line, #e8eee6);
 }
 .cr-empty a,
 .cr-hint button {
@@ -245,8 +245,8 @@
   overflow-wrap: anywhere;
 }
 .cr-hint {
-  background: #fdf1d4;
-  color: #684d17;
+  background: var(--look-subtle, #fdf1d4);
+  color: var(--look-text, #684d17);
   border-radius: 14px;
   padding: 11px 21px;
   font-size: 14px;
@@ -261,33 +261,33 @@
   align-content: start;
 }
 .cr-cases button[aria-pressed="true"] {
-  background: #e5f3e9;
-  border-color: #227557;
+  background: var(--look-tint, #e5f3e9);
+  border-color: var(--look-strong, #227557);
   box-shadow: inset 0 0 0 1px #227557;
 }
 .cr-cases svg {
   width: 110px;
-  color: #187855;
+  color: var(--look-text, #187855);
 }
 .cr-cases b {
   font-size: 18px;
 }
 .cr-cases button > span {
   font-size: 14px;
-  color: #415e51;
+  color: var(--look-text, #415e51);
 }
 .cr-tag {
   display: inline-block;
   font-size: 13px;
-  background: #e6f4ed;
-  color: #15563e;
+  background: var(--look-tint, #e6f4ed);
+  color: var(--look-text, #15563e);
   padding: 4px 10px;
   border-radius: 8px;
   font-weight: 600;
 }
 .cr-tag.gold {
-  background: #fff0ce;
-  color: #79540b;
+  background: var(--look-subtle, #fff0ce);
+  color: var(--look-text, #79540b);
 }
 .cr-rows {
   margin-top: 16px;
@@ -296,17 +296,17 @@
   display: grid;
   grid-template-columns: 1.25fr 1.2fr 1fr 1fr 1.2fr 0.8fr;
   align-items: center;
-  border-top: 1px solid #e5ece4;
+  border-top: 1px solid var(--look-line, #e5ece4);
   padding: 10px;
   gap: 6px;
   font-size: 14px;
 }
 .cr-label {
-  background: #f6f8f4;
+  background: var(--look-subtle, #f6f8f4);
   border: 0;
 }
 .cr-row.changed {
-  background: #fff9e7;
+  background: var(--look-subtle, #fff9e7);
 }
 .cr-row i {
   display: none;

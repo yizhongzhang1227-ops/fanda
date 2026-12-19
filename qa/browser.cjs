@@ -202,6 +202,46 @@ async function consent(p, meal) {
   await q(p, "#jxPay").check();
   await wait(p, "#delegate:enabled");
 }
+async function appearance(p) {
+  await go(p, "overview", ".ws-pitch");
+  const picker = p.getByRole("combobox", { name: "外观" });
+  const palette = () => p.evaluate(() => document.documentElement.dataset.appearance);
+  const background = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.deepEqual(await picker.locator("option").allTextContents(), [
+    "跟随系统", "浅色（白）", "深色（黑）", "原生风格",
+  ]);
+  assert.equal(await picker.inputValue(), "native");
+  const original = await background();
+  await p.emulateMedia({ colorScheme: "dark" });
+  assert.equal(await background(), original);
+  await picker.selectOption("system");
+  assert.equal(await palette(), "dark");
+  const dark = await background();
+  await p.emulateMedia({ colorScheme: "light" });
+  await until(async () => (await palette()) === "light", "system light not applied");
+  assert.notEqual(await background(), dark);
+  await picker.selectOption("dark");
+  await fresh(p, ".ws-pitch");
+  assert.equal(await picker.inputValue(), "dark");
+  assert.equal(await background(), dark);
+  await shot(p, "appearance-dark");
+  await p.emulateMedia({ media: "print" });
+  assert(await picker.isHidden());
+  assert.equal(await background(), original);
+  await p.emulateMedia({ media: "screen" });
+  await go(p, "demo", "#brief");
+  await q(p, "#brief").fill("帮我带一份加蛋热干面");
+  await picker.selectOption("light");
+  await p.emulateMedia({ colorScheme: "dark" });
+  await p.waitForTimeout(120);
+  assert.equal(await palette(), "light");
+  assert.equal(await q(p, "#brief").inputValue(), "帮我带一份加蛋热干面");
+  await shot(p, "appearance-light");
+  await picker.selectOption("native");
+  assert.equal(await palette(), undefined);
+  assert.equal(await background(), original);
+  log("appearance", { modes: 4, print: true, persistence: true, draft: true });
+}
 async function configure(p) {
   await go(p, "home", "#brief");
   await wait(p, "#jxPlace");
@@ -506,6 +546,7 @@ async function pairedPhones(p) {
   current = owner;
   await join(owner, "mobile/pair");
   await wait(owner, "#brief");
+  await q(owner, "#appearance").selectOption("dark");
   await q(owner, "#brief").fill("帮我带一份加蛋热干面");
   await owner.getByText("加蛋热干面", { exact: true }).first().waitFor();
   await fresh(owner, "#brief");
@@ -520,6 +561,10 @@ async function pairedPhones(p) {
   }, "no invitation");
   current = helper;
   await join(helper, "pair");
+  await wait(helper, ".m-head");
+  assert.equal(await q(helper, "#appearance").inputValue(), "native");
+  await q(helper, "#appearance").selectOption("light");
+  assert.equal(await q(owner, "#appearance").inputValue(), "dark");
   await button(helper, "愿意接单");
   await button(owner, "确认这次交接");
   await helper.getByRole("button", { name: "已送达", exact: true }).waitFor();
@@ -646,6 +691,7 @@ async function restart(p, id) {
       ...(fs.existsSync(chrome) ? { executablePath: chrome } : {}),
     });
     let p = await page();
+    await appearance(p);
     await configure(p);
     await dispatchTrial(p);
     const id = await orderFlow(p);

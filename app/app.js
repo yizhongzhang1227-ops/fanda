@@ -150,7 +150,7 @@ async function api(path, body = {}, localHelper = "") {
 }
 function mountErr(e) {
   if (mobileOwner) {
-    $("top").innerHTML = "";
+    $("top").innerHTML = appearancePicker();
     $("dock").hidden = true;
     target.innerHTML = `<section class="fd-core fd-card fd-slim"><h2>手机发单</h2><p class="fd-desc">${esc(e.message)}</p><p class="fd-desc">在电脑端选择「手机发单」→「生成手机发单码」，用同一网络的手机相机扫码。</p>${btn("重试", "location.reload()", "primary")}</section>`;
     return;
@@ -351,7 +351,7 @@ function header() {
   $("top").innerHTML =
     `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#overview"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "FANDA"}</small></span></a>
     ${guest ? chip("接单端") : `<nav class="fd-nav">${nav.map(([k, v]) => `<a class="${page === k ? "on" : ""}" href="#${k}">${v}${k === "room" && active(S.order) ? " •" : ""}</a>`).join("")}</nav>`}
-    <div class="fd-side">${page === "overview" ? "" : '<span class="fd-balance"><i>分</i>' + S.available + "</span>"}${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
+    <div class="fd-side">${appearancePicker()}${page === "overview" ? "" : '<span class="fd-balance"><i>分</i>' + S.available + "</span>"}${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
 }
 async function pairing() {
   if (guest || mobileOwner) return;
@@ -971,7 +971,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#overview"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("界限", "privacy", "sm")}${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "overview", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#overview"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong>${appearancePicker()}<div>${link("界限", "privacy", "sm")}${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "overview", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {

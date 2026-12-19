@@ -1,7 +1,7 @@
 .dp {
-  --pine: #125d42;
-  --ink: #163a2b;
-  --soft: #597466;
+  --pine: var(--look-accent, #125d42);
+  --ink: var(--look-text, #163a2b);
+  --soft: var(--look-muted, #597466);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   font-size: 14px;
@@ -36,8 +36,8 @@
 }
 .dp :is(button, input, select, textarea),
 .dp .d-lead a {
-  border: 1px solid #d3e0d5;
-  background: white;
+  border: 1px solid var(--look-line, #d3e0d5);
+  background: var(--look-surface, white);
   border-radius: 11px;
   padding: 9px 13px;
   line-height: 1.5;
@@ -50,16 +50,16 @@
   transition: background 0.18s;
 }
 .dp button:hover {
-  background: #ecf6ed;
+  background: var(--look-tint, #ecf6ed);
 }
 .dp button.d-main,
 .dp button.d-main:hover {
   background: var(--pine);
-  color: white;
+  color: var(--look-on-accent, white);
   border-color: var(--pine);
 }
 .dp button.d-main:hover {
-  background: #084b32;
+  background: var(--look-hover, #084b32);
 }
 .dp button.d-go,
 .dp .d-lead a {
@@ -96,16 +96,16 @@
   gap: 4px;
   padding: 4px;
   border-radius: 15px;
-  background: #e6ebe1;
+  background: var(--look-tint, #e6ebe1);
 }
 .dp .d-head a {
   padding: 8px 21px;
-  color: #52645b;
+  color: var(--look-muted, #52645b);
   border-radius: 12px;
 }
 .dp .d-head .on {
   color: var(--pine);
-  background: white;
+  background: var(--look-surface, white);
   box-shadow: 0 1px 6px #19482812;
 }
 .dp .d-guide {
@@ -119,9 +119,9 @@
   gap: 20px;
 }
 .dp .d-box {
-  border: 1px solid #dfe5d9;
+  border: 1px solid var(--look-line, #dfe5d9);
   border-radius: 21px;
-  background: white;
+  background: var(--look-surface, white);
   padding: 23px;
   box-shadow: 0 5px 15px #31583004;
 }
@@ -144,7 +144,7 @@
   margin-top: 4px;
   font-weight: 500;
   color: var(--ink);
-  background: #fafbf7;
+  background: var(--look-subtle, #fafbf7);
   height: 42px;
   padding: 7px 9px;
 }
@@ -177,7 +177,7 @@
   margin: 7px 0 0;
 }
 .dp .d-lead {
-  background: var(--pine);
+  background: var(--look-band, var(--pine));
   border-radius: 15px;
   padding: 15px 20px;
   color: white;
@@ -197,25 +197,25 @@
   margin-top: 13px;
 }
 .dp .d-batch + .d-batch {
-  border-top: 2px solid #d3e0d5;
+  border-top: 2px solid var(--look-line, #d3e0d5);
   padding-top: 18px;
 }
 .dp .d-batch em {
   font-style: normal;
   font-weight: 600;
-  color: #47765b;
+  color: var(--look-muted, #47765b);
 }
 .dp .d-person {
   padding: 13px 0;
-  border-bottom: 1px solid #e5ebe3;
+  border-bottom: 1px solid var(--look-line, #e5ebe3);
 }
 .dp .d-who span {
   font-weight: 700;
   font-size: 12px;
   display: grid;
   place-items: center;
-  background: #ebf2e8;
-  color: #437253;
+  background: var(--look-tint, #ebf2e8);
+  color: var(--look-muted, #437253);
   border-radius: 9px;
   width: 30px;
   height: 29px;
@@ -237,13 +237,13 @@
   font-weight: 500;
 }
 .dp .hit {
-  background: #dcf5e3;
+  background: var(--look-subtle, #dcf5e3);
   padding: 3px 8px;
   border-radius: 6px;
-  color: #125d42 !important;
+  color: var(--look-text, #125d42) !important;
 }
 .dp .d-bar {
-  background: #ecf0e9;
+  background: var(--look-tint, #ecf0e9);
   height: 7px;
   display: flex;
   gap: 0;
@@ -304,7 +304,7 @@
 .dp .d-metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: var(--pine);
+  background: var(--look-band, var(--pine));
   color: white;
   border-radius: 15px;
   margin: 14px 0;
@@ -356,12 +356,12 @@
   line-height: 22px;
 }
 .dp .d-row .d-detail {
-  background: #edf6ed;
-  border-color: #edf6ed;
+  background: var(--look-tint, #edf6ed);
+  border-color: var(--look-line, #edf6ed);
 }
 .dp .d-row .d-fail {
-  color: #a74625;
-  background: #fff3db;
+  color: var(--look-warning, #a74625);
+  background: var(--look-warning-bg, #fff3db);
 }
 .dp .d-order {
   text-align: left;
@@ -370,14 +370,14 @@
   font-weight: 400;
 }
 .dp .picked {
-  border-color: #307a50;
-  background: #eff8ef;
+  border-color: var(--look-strong, #307a50);
+  background: var(--look-tint, #eff8ef);
 }
 .dp #d-end {
   margin-top: 12px;
 }
 .dp #d-err {
-  color: #a5301e;
+  color: var(--look-warning, #a5301e);
 }
 .dp.d-help p {
   margin-bottom: 18px;
@@ -396,7 +396,7 @@
   }
   .dp .d-row {
     grid-template-columns: repeat(4, 1fr);
-    border-bottom: 1px solid #dce5da;
+    border-bottom: 1px solid var(--look-line, #dce5da);
     padding-bottom: 14px;
   }
   .dp .d-box {
@@ -485,7 +485,7 @@
   width: 100%;
   margin: 8px 0;
   text-align: left;
-  background: #f2f7ed;
+  background: var(--look-subtle, #f2f7ed);
 }
 .dp .d-empty:has(+ h3) {
   padding: 30px 8px;

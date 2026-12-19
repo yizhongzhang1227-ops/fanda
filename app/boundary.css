@@ -3,7 +3,7 @@
   min-width: 0;
 }
 .jx-hero {
-  background: linear-gradient(115deg, #e0f1e6, #ecf7f2 43%, #dde8fc);
+  background: var(--look-subtle, linear-gradient(115deg, #e0f1e6, #ecf7f2 43%, #dde8fc));
   padding: 26px 30px;
   border-radius: 24px;
   position: relative;
@@ -14,7 +14,7 @@
   font-size: 34px;
   line-height: 1.25;
   margin: 7px 0;
-  color: #104b39;
+  color: var(--look-text, #104b39);
 }
 .jx-hero h1 span {
   font-size: 21px;
@@ -23,7 +23,7 @@
 .jx-hero > b {
   font-size: 12px;
   letter-spacing: 1px;
-  color: #386858;
+  color: var(--look-muted, #386858);
 }
 .jx-hero p,
 .jx-review p {
@@ -64,7 +64,7 @@
   gap: 6px;
   font-size: 16px;
   font-weight: 700;
-  color: #175d48;
+  color: var(--look-text, #175d48);
 }
 .jx-mark svg {
   width: 19px;
@@ -80,8 +80,8 @@
 .jx-box,
 .jx-check {
   display: block;
-  background: #f1f7f3;
-  border: 1px solid #cfe4d6;
+  background: var(--look-subtle, #f1f7f3);
+  border: 1px solid var(--look-line, #cfe4d6);
   padding: 15px 17px;
   border-radius: 16px;
   margin-top: 15px;
@@ -120,11 +120,11 @@
 }
 .jx-box textarea,
 .jx-wrap textarea {
-  border: 1px solid #ccd9d0;
+  border: 1px solid var(--look-line, #ccd9d0);
   padding: 11px 13px;
   width: 100%;
   resize: vertical;
-  background: white;
+  background: var(--look-surface, white);
   border-radius: 11px;
   display: block;
   font: inherit;
@@ -145,21 +145,21 @@
   padding: 11px 14px;
   border-radius: 12px;
   margin-top: 12px;
-  background: #fff;
-  color: #254c3d;
+  background: var(--look-surface, #fff);
+  color: var(--look-text, #254c3d);
   font-size: 14px;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
 .jx-wrap .jx-reply {
-  background: #eef6f2;
+  background: var(--look-tint, #eef6f2);
 }
 .jx-sub,
 .jx-setting small,
 .jx-log p,
 .jx-right {
   font-size: 13px;
-  color: #536d61;
+  color: var(--look-muted, #536d61);
   line-height: 1.65;
   margin: 5px 0;
   overflow-wrap: anywhere;
@@ -177,16 +177,16 @@
 .jx-pill {
   display: inline-block;
   font-size: 12px;
-  background: #daf0e2;
-  color: #125c44;
+  background: var(--look-subtle, #daf0e2);
+  color: var(--look-text, #125c44);
   border-radius: 8px;
   padding: 5px 9px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .jx-pill.stop {
-  background: #fff0e3;
-  color: #9f450f;
+  background: var(--look-warning-bg, #fff0e3);
+  color: var(--look-warning, #9f450f);
 }
 .jx-log .jx-pill {
   margin-right: 12px;
@@ -195,7 +195,7 @@
 .jx-setting,
 .jx-case {
   padding: 15px 0;
-  border-bottom: 1px solid #e4ebe6;
+  border-bottom: 1px solid var(--look-line, #e4ebe6);
 }
 .jx-log:last-child,
 .jx-setting:last-child,
@@ -204,10 +204,10 @@
 }
 .jx-review {
   padding: 16px 18px;
-  border: 1px solid #f1d195;
+  border: 1px solid var(--look-line, #f1d195);
   border-radius: 13px;
-  background: #fff6df;
-  color: #734516;
+  background: var(--look-subtle, #fff6df);
+  color: var(--look-text, #734516);
   margin: 10px 0;
 }
 .jx-review p {
@@ -232,7 +232,7 @@
   padding: 8px;
   border: 1px solid var(--fdb);
   border-radius: 10px;
-  background: white;
+  background: var(--look-surface, white);
 }
 .jx-setting .jx-pill {
   white-space: nowrap;
@@ -260,13 +260,13 @@
 }
 .jx-case summary span {
   float: right;
-  color: #486558;
+  color: var(--look-muted, #486558);
   font-size: 13px;
 }
 .jx-empty {
   text-align: center;
   padding: 45px 12px;
-  color: #52695f;
+  color: var(--look-muted, #52695f);
 }
 .jx-empty a {
   margin-top: 14px;

@@ -40,7 +40,7 @@
 .ft-wrap p,
 .ft-wrap small,
 .ft-fast small {
-  color: #60756c;
+  color: var(--look-muted, #60756c);
 }
 .ft-wrap small {
   display: block;
@@ -62,8 +62,8 @@
 }
 .ft-card,
 .ft-purse {
-  background: white;
-  border: 1px solid #dbe5dd;
+  background: var(--look-surface, white);
+  border: 1px solid var(--look-line, #dbe5dd);
   border-radius: 21px;
   padding: 24px;
   min-width: 0;
@@ -72,7 +72,7 @@
   display: flex;
   gap: 15%;
   color: #e2f4ea;
-  background: #10533e;
+  background: var(--look-band, #10533e);
   position: relative;
   align-items: center;
   padding: 22px 30px;
@@ -104,7 +104,7 @@
 }
 .ft-track {
   height: 8px;
-  background: #e9efe9;
+  background: var(--look-tint, #e9efe9);
   border-radius: 9px;
   margin: 16px 0;
 }
@@ -120,16 +120,16 @@
 }
 .ft-check {
   font-size: 14px;
-  color: #1a6d50;
+  color: var(--look-text, #1a6d50);
   padding: 15px 2px;
 }
 .ft-check.bad {
-  color: #982918;
+  color: var(--look-warning, #982918);
 }
 .ft-check button,
 .ft-text {
   border: 0;
-  color: #155d45;
+  color: var(--look-text, #155d45);
   background: none;
   font-weight: 600;
   padding: 5px 8px;
@@ -149,7 +149,7 @@
   padding: 6px 9px;
   border: 1px solid var(--fdb);
   border-radius: 10px;
-  background: white;
+  background: var(--look-surface, white);
   font-size: 13px;
 }
 .ft-scroll {
@@ -166,7 +166,7 @@
   align-items: center;
   border-radius: 13px;
   border: 1px solid transparent;
-  background: white;
+  background: var(--look-surface, white);
 }
 .ft-bill b,
 .ft-wrap h2 {
@@ -179,43 +179,43 @@
   text-align: right;
 }
 .ft-bill:hover {
-  background: #f5f7f3;
+  background: var(--look-tint, #f5f7f3);
 }
 .ft-bill.selected {
-  background: #e9f6ed;
-  border-color: #abd6bb;
+  background: var(--look-tint, #e9f6ed);
+  border-color: var(--look-strong, #abd6bb);
 }
 .ft-status {
   padding: 5px 12px;
   border-radius: 99px;
-  background: #e1f3e6;
-  color: #146746;
+  background: var(--look-tint, #e1f3e6);
+  color: var(--look-text, #146746);
   font-size: 13px;
   font-weight: 600;
 }
 .ft-status.hold,
 .ft-case {
-  background: #fff3d7;
-  color: #865110;
+  background: var(--look-subtle, #fff3d7);
+  color: var(--look-text, #865110);
 }
 .ft-values {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   padding: 15px 0;
   border-radius: 14px;
-  background: #f5f7f3;
+  background: var(--look-subtle, #f5f7f3);
   margin: 19px 0;
   text-align: center;
   font-size: 13px;
-  color: #526559;
+  color: var(--look-muted, #526559);
 }
 .ft-values div + div {
-  border-left: 1px solid #dce6de;
+  border-left: 1px solid var(--look-line, #dce6de);
 }
 .ft-values strong {
   display: block;
   font-size: 20px;
-  color: #153c2e;
+  color: var(--look-text, #153c2e);
 }
 .ft-table > div {
   display: grid;
@@ -224,12 +224,12 @@
   align-items: center;
   text-align: right;
   font-size: 14px;
-  border-bottom: 1px solid #e6ede6;
+  border-bottom: 1px solid var(--look-line, #e6ede6);
   padding: 10px 1px;
 }
 .ft-table > div:first-child {
   font-size: 12px;
-  color: #64756a;
+  color: var(--look-muted, #64756a);
 }
 .ft-table span:first-child {
   text-align: left;
@@ -254,15 +254,15 @@
   margin: 6px 8px 0 0;
 }
 .ft-flow p {
-  background: #f3f7f1;
-  border-left: 4px solid #25825d;
+  background: var(--look-subtle, #f3f7f1);
+  border-left: 4px solid var(--look-strong, #25825d);
   margin: 12px 0;
 }
 .ft-flow p + p {
-  border-color: #efb643;
+  border-color: var(--look-line, #efb643);
 }
 .ft-flow p + p + p {
-  border-color: #a57552;
+  border-color: var(--look-strong, #a57552);
 }
 .ft-select {
   display: grid;
@@ -271,9 +271,9 @@
 }
 .ft-select select,
 .ft-select input {
-  border: 1px solid #c9d9cd;
+  border: 1px solid var(--look-line, #c9d9cd);
   border-radius: 12px;
-  background: white;
+  background: var(--look-surface, white);
   padding: 10px;
 }
 .ft-empty {
@@ -287,8 +287,8 @@
   margin-bottom: 20px;
 }
 .ft-line {
-  color: #146446;
-  background: #edf7ee;
+  color: var(--look-text, #146446);
+  background: var(--look-tint, #edf7ee);
   border-radius: 12px;
   padding: 12px;
   margin: 12px 0;
@@ -386,10 +386,10 @@
 }
 
 .ft-history {
-  border-block: 1px solid #e4ebe5;
+  border-block: 1px solid var(--look-line, #e4ebe5);
   padding: 11px 0;
   margin: 12px 0;
-  color: #365f4e;
+  color: var(--look-text, #365f4e);
   font-size: 14px;
 }
 .ft-history summary {
@@ -404,5 +404,5 @@
 }
 .ft-history span {
   padding-left: 10px;
-  border-left: 3px solid #a5ceb0;
+  border-left: 3px solid var(--look-strong, #a5ceb0);
 }

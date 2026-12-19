@@ -49,7 +49,8 @@ function mobileHeader() {
       : "校园互助";
   $("top").innerHTML =
     `<div class="m-head"><a href="${guest ? "#peer" : "#overview"}" class="m-brand" aria-label="饭搭总览"><img src="/logo.svg" width="34" height="34" alt="">饭搭</a>
- <span class="m-who">${esc(who)}</span>
+ <span class="m-who${mobileOwner ? " is-owner" : ""}">${esc(who)}</span>
+ ${appearancePicker()}
  <span class="m-credit">${glyph("escrow")} ${S.available} 分</span>
  ${!guest && !mobileOwner ? btn("配对", "chooseDevice()", "sm") : ""}</div>`;
   return true;
