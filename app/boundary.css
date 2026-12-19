@@ -1,0 +1,353 @@
+.jx-wrap {
+  max-width: 1100px !important;
+  min-width: 0;
+}
+.jx-hero {
+  background: linear-gradient(115deg, #e0f1e6, #ecf7f2 43%, #dde8fc);
+  padding: 26px 30px;
+  border-radius: 24px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.jx-hero h1 {
+  font-size: 34px;
+  line-height: 1.25;
+  margin: 7px 0;
+  color: #104b39;
+}
+.jx-hero h1 span {
+  font-size: 21px;
+  font-weight: 500;
+}
+.jx-hero > b {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #386858;
+}
+.jx-hero p,
+.jx-review p {
+  margin: 5px 0 14px;
+}
+.jx-art {
+  position: absolute;
+  right: 4%;
+  height: 100%;
+  top: 0;
+  width: min(34%, 348px);
+  background: url("/assets/jiexian.png") 99% 27%/164% auto no-repeat;
+  mask-image:
+    linear-gradient(90deg, transparent 3%, black 21%, black 85%, transparent),
+    linear-gradient(transparent, #000 10%, black 85%, transparent);
+  mask-composite: intersect;
+  z-index: -1;
+}
+.jx-row,
+.jx-buttons,
+.jx-tabs,
+.jx-setting,
+.jx-samples,
+.jx-log {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.jx-row,
+.jx-setting,
+.jx-log {
+  justify-content: space-between;
+}
+.jx-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #175d48;
+}
+.jx-mark svg {
+  width: 19px;
+  height: 19px;
+}
+.jx-tabs {
+  margin: 18px 0;
+  gap: 7px;
+}
+.jx-tabs .fd-btn {
+  padding: 10px 17px;
+}
+.jx-box,
+.jx-check {
+  display: block;
+  background: #f1f7f3;
+  border: 1px solid #cfe4d6;
+  padding: 15px 17px;
+  border-radius: 16px;
+  margin-top: 15px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--fdink);
+  line-height: 1.6;
+}
+.jx-box .jx-row,
+.jx-check .jx-row {
+  margin: 0 0 7px;
+}
+.jx-box .jx-row b,
+.jx-check .jx-row b {
+  font-size: 13px;
+  font-weight: 550;
+}
+.jx-check label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 450;
+}
+.jx-check input,
+.jx-setting input {
+  appearance: auto;
+  accent-color: var(--fdg);
+  height: 17px !important;
+  width: 17px !important;
+  margin: 2px 0;
+  flex: none;
+}
+.jx-box textarea,
+.jx-wrap textarea {
+  border: 1px solid #ccd9d0;
+  padding: 11px 13px;
+  width: 100%;
+  resize: vertical;
+  background: white;
+  border-radius: 11px;
+  display: block;
+  font: inherit;
+  line-height: 1.5;
+  margin: 10px 0;
+  min-height: 70px;
+}
+.jx-samples {
+  margin: 12px 0 8px;
+  gap: 6px;
+}
+.jx-box .fd-btn.sm {
+  min-height: 32px;
+  font-size: 13px;
+  padding: 6px 11px;
+}
+.jx-reply {
+  padding: 11px 14px;
+  border-radius: 12px;
+  margin-top: 12px;
+  background: #fff;
+  color: #254c3d;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.jx-wrap .jx-reply {
+  background: #eef6f2;
+}
+.jx-sub,
+.jx-setting small,
+.jx-log p,
+.jx-right {
+  font-size: 13px;
+  color: #536d61;
+  line-height: 1.65;
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.jx-log p {
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0;
+}
+.jx-right {
+  text-align: right;
+}
+.jx-log b {
+  font-size: 15px;
+}
+.jx-pill {
+  display: inline-block;
+  font-size: 12px;
+  background: #daf0e2;
+  color: #125c44;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.jx-pill.stop {
+  background: #fff0e3;
+  color: #9f450f;
+}
+.jx-log .jx-pill {
+  margin-right: 12px;
+}
+.jx-log,
+.jx-setting,
+.jx-case {
+  padding: 15px 0;
+  border-bottom: 1px solid #e4ebe6;
+}
+.jx-log:last-child,
+.jx-setting:last-child,
+.jx-case:last-child {
+  border: none;
+}
+.jx-review {
+  padding: 16px 18px;
+  border: 1px solid #f1d195;
+  border-radius: 13px;
+  background: #fff6df;
+  color: #734516;
+  margin: 10px 0;
+}
+.jx-review p {
+  font-size: 14px;
+}
+.jx-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 18px;
+}
+.jx-setting {
+  flex-wrap: nowrap;
+  font-size: 15px;
+  cursor: pointer;
+}
+.jx-setting small {
+  display: block;
+}
+.jx-setting select {
+  width: auto;
+  padding: 8px;
+  border: 1px solid var(--fdb);
+  border-radius: 10px;
+  background: white;
+}
+.jx-setting .jx-pill {
+  white-space: nowrap;
+}
+.jx-people {
+  max-height: 325px;
+  overflow: auto;
+  padding: 0 10px 0 0;
+}
+.jx-people .jx-row {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--fdb);
+}
+.jx-pane {
+  padding: 24px;
+  min-width: 0;
+}
+.jx-pane h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+.jx-case summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.jx-case summary span {
+  float: right;
+  color: #486558;
+  font-size: 13px;
+}
+.jx-empty {
+  text-align: center;
+  padding: 45px 12px;
+  color: #52695f;
+}
+.jx-empty a {
+  margin-top: 14px;
+}
+@media (max-width: 950px) {
+  .jx-hero p {
+    max-width: 62%;
+  }
+  .jx-art {
+    right: 1%;
+  }
+  .jx-pane {
+    padding: 17px;
+  }
+}
+@media (max-width: 760px) {
+  .jx-grid {
+    grid-template-columns: 1fr;
+  }
+  .jx-hero {
+    padding: 17px 15px;
+  }
+  .jx-hero h1 {
+    font-size: 26px;
+  }
+  .jx-hero h1 span {
+    font-size: 17px;
+  }
+  .jx-hero p {
+    font-size: 13px;
+    max-width: 68%;
+  }
+  .jx-art {
+    height: 108px;
+    top: 10px;
+    width: 130px;
+    right: -6px;
+  }
+  .jx-hero > b {
+    font-size: 10px;
+  }
+  .jx-tabs .fd-btn.sm {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .jx-pill {
+    font-size: 11px;
+  }
+  .jx-log {
+    display: block;
+  }
+  .jx-right {
+    text-align: left;
+  }
+  .jx-pane {
+    padding: 15px;
+  }
+  .jx-box {
+    padding: 11px;
+  }
+  .jx-buttons,
+  .jx-samples {
+    gap: 5px;
+  }
+  .jx-box .fd-btn.sm {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .jx-check label {
+    font-size: 13px;
+  }
+  .jx-wrap .jx-case summary span {
+    display: block;
+    float: none;
+  }
+  .jx-tabs {
+    margin: 13px 0;
+    gap: 4px;
+  }
+  .duet-head .fd-link.sm {
+    padding: 6px 7px;
+    font-size: 12px;
+  }
+}

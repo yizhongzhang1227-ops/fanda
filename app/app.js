@@ -41,6 +41,7 @@ const titles = {
   room: "我的订单",
   map: "取餐路线",
   escrow: "积分担保",
+  privacy:"界限",
   credit: "互助信用",
   diary: "互助日记",
   personality: "我的助手",
@@ -111,7 +112,7 @@ function poster() {
 async function api(path, body = {}, localHelper = "") {
   const headers = { "Content-Type": "application/json", "X-FD": "3" };
   if (localHelper) {
-    if (!demoMode() || !["/api/state", "/api/action"].includes(path))
+    if (!demoMode() || !["/api/state", "/api/action","/api/boundary/ask","/api/boundary/zone","/api/boundary/poll"].includes(path))
       throw Error("请在电脑演示页操作。");
     headers["X-Role"] = localHelper;
   }
@@ -128,7 +129,7 @@ async function api(path, body = {}, localHelper = "") {
     headers,
     body: JSON.stringify(body || {}),
     cache: "no-store",
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(path.startsWith("/api/boundary/")?42000:10000),
   });
   let v = await r.json();
   if (!r.ok || v?.error) throw Error(v.error || "未完成，请稍后再试。");
@@ -370,7 +371,7 @@ async function render() {
       ? "room"
       : location.hash.slice(1) || (active(v.order) ? "room" : "home");
     if (page === "new") page = "home";
-    if (page === "privacy") page = "personality";
+
     if (demoMode()) {
       document.title = "饭搭 · 双端演示";
       header();
@@ -383,12 +384,13 @@ async function render() {
     header();
     if (page === "home") return home();
     if (page === "room") return room();
+    if (page === "privacy") return await JX.open();
     if (page === "map") return campus();
     if (page === "escrow") return await loadAccount();
     const o = S.order;
     target.innerHTML =
       `<div id="ongoing">${promptOrder(o)}</div>` +
-      subnav(["personality", "diary", "credit"]) +
+      subnav(["personality","privacy", "diary", "credit"]) +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
     if (page === "credit") await TrustUI.mount(el, api, page, S.actor);
@@ -415,6 +417,7 @@ async function sync() {
       v.mobile?.joined !== S.mobile?.joined;
     const previous = S;
     S = v;
+    JX.tick();
     if (device || newOrder || v.available !== previous.available) header();
     if (demoMode()) {
       if (
@@ -619,10 +622,9 @@ function schedulePreview(delay = 230) {
       prepared = { brief, preview: t, request };
       $("preview").innerHTML =
         `<p class="itemline">${esc(t.item)}</p>${card(t)}<label class="ft-fast"><input type="checkbox" id="fastExpiry"> 30 秒超时演示 <small>默认等待 15 分钟</small></label>`;
-      $("notice").textContent =
-        `同意向受邀方提供餐品与公共地点、询问见面意愿，并冻结 ${t.points} 积分。确认收餐后才会转出实际积分。` +
-        (t.mode === "model" ? " 将使用已开启的模型服务。" : "");
-      $("delegate").disabled = inService(S.order);
+      $("notice").innerHTML=JX.consent(t);
+      $("delegate").disabled = true;
+      $("delegate").textContent="逐项确认后发单";
     } catch (e) {
       if (id === previewId && $("preview"))
         $("preview").innerHTML =
@@ -632,7 +634,7 @@ function schedulePreview(delay = 230) {
 }
 async function delegate() {
   if (
-    !prepared ||
+    !JX.authorized() || !prepared ||
     posting ||
     inService(S.order) ||
     prepared.brief !== $("brief").value
@@ -646,9 +648,9 @@ async function delegate() {
     const z = await api("/api/publish", {
       ...prepared,
       waitSeconds: $("fastExpiry")?.checked ? 30 : 900,
-      placeOK: true,
-      payOK: true,
-      meetOK: true,
+      placeOK: $("jxPlace").checked,
+      payOK: $("jxPay").checked,
+      meetOK: $("jxMeet").checked,
     });
     saveLS(draftKey, null);
     saveLS(newDraftKey, null);
@@ -819,6 +821,7 @@ function room() {
    ${fundLine(o)}
    ${ratings(o)}
    ${buttons(o)}
+   ${JX.inside(o,guest)}
    <p class="fd-desc" id="offline" hidden>连接暂时中断，正在恢复…</p>
    <div class="footrow"><small>${!guest && pending ? `已冻结 ${o.task.points} 积分 · 超时全退` : "已保存到本机"}</small><small>${esc(o.id)}</small></div>
    </section>${switcher}</div>
@@ -907,7 +910,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("界限", "privacy", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {
@@ -1117,9 +1120,9 @@ async function demoView() {
   ${why}
   <div class="duo-grid">
    <section class="fd-card ${next ? "hot" : ""}" id="duoOwner">
-    <div class="duo-title"><div><span>发单人</span><b>小满</b><small>${S.available} 分</small></div>${btn(connected ? "发单手机已连接" : "手机发单码", "phoneDialog()", "sm", "duoPhone")}</div>${duoBuyer(o)}</section>
+    <div class="duo-title"><div><span>发单人</span><b>小满</b><small>${S.available} 分</small></div>${btn(connected ? "发单手机已连接" : "手机发单码", "phoneDialog()", "sm", "duoPhone")}</div>${duoBuyer(o)}${JX.inside(o,false)}</section>
    <section class="fd-card duo-peer ${right ? "hot" : ""}" id="duoHelper">
-    <div class="duo-title"><div><span>接单人</span><b>${esc(partner)}</b>${demoPeer ? `<small>${demoPeer.available} 分</small>` : ""}</div><small id="duoWait">${!active(o) ? "" : demoPeer ? "本机接单" : S.pair?.joined ? "设备已连接" : ""}</small></div>${duoReceiver(o)}</section>
+    <div class="duo-title"><div><span>接单人</span><b>${esc(partner)}</b>${demoPeer ? `<small>${demoPeer.available} 分</small>` : ""}</div><small id="duoWait">${!active(o) ? "" : demoPeer ? "本机接单" : S.pair?.joined ? "设备已连接" : ""}</small></div>${duoReceiver(o)}${demoPeer?JX.inside(o,true):""}</section>
   </div>
   <div class="duo-base"><span>只用虚拟角色和积分，所有进度自动保存到本机。</span>${link("查看订单与记录 →", "room", "sm")}</div></div>`;
   if ($("brief")) {

@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./mobile.css" />
     <link rel="stylesheet" href="./personal.css" />
     <link rel="stylesheet" href="./settlement.css" />
+    <link rel="stylesheet" href="./boundary.css" />
   </head>
   <body>
     <header class="fd-top" id="top"></header>
@@ -25,7 +26,7 @@
       </div>
       <footer class="fd-foot">
         <span>武汉大学文理学部示意场景　 ·　 虚拟用户与积分</span
-        ><span>非校方官方服务　 /　 饭搭 · 积分担保版</span>
+        ><span>非校方官方服务　 /　 饭搭 · 界限与积分担保</span>
       </footer>
     </main>
     <nav id="dock" hidden aria-label="手机导航"></nav>
@@ -37,10 +38,11 @@
     <script src="./trust.js"></script>
     <script src="./mobile.js"></script>
     <script src="./settlement.js"></script>
+    <script src="./boundary.js"></script>
     <script>
       if (location.protocol === "file:") {
         // Local files cannot make authenticated same-origin API requests.
-        const url = "http://127.0.0.1:18313/index.html#demo";
+        const url = "http://127.0.0.1:18412/index.html#demo";
         const target = document.getElementById("page");
         target.innerHTML = `<section class="fd-core fd-card fd-slim">
           <div class="fd-brand"><img src="./logo.svg" alt="">饭搭 · 双端演示</div>
@@ -59,7 +61,7 @@
         }
         probe.onload = () => { clearTimeout(timeout); location.replace(url); };
         probe.onerror = showHelp;
-        probe.src = "http://127.0.0.1:18313/logo.svg";
+        probe.src = "http://127.0.0.1:18412/logo.svg";
       } else {
         const boot = document.createElement("script");
         boot.src = "/app.js";
