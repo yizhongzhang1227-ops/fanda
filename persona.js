@@ -117,10 +117,7 @@
   function profile(v) {
     const a = v.settings,
       places = v.spots.map((p) => [p.id, p.name]),
-      modelHint =
-        window.fandaHasModel === true
-          ? "默认在本机处理。开启后，仅将模拟时间、积分、轮次和本机建议发给模型服务。服务不可用时自动回到本地。"
-          : "当前未配置模型，使用本地规则。开启并配置服务后，仅向模型发送模拟时间、积分、轮次和本机建议。";
+      modelHint = "浏览器版在本地处理委托与派单，不向模型发送订单。桌面版可使用 SAIG 分发的 DeepSeek V4.1 Flash 1214（deepseek-v4.1-flash-1214）[1]。";
     return (
       title("我的助手", "记住平时的习惯，下次只管说想吃什么。") +
       `<form class="pp-prefs" novalidate>
@@ -169,7 +166,9 @@
                   .join("")}
               </div>
               <div class="pp-note" aria-live="polite"><small>语气示例</small><p data-pp-blurb>${E(theme(a.style).blurb)}</p></div>
-              ${toggle("useModel", "使用可选模型", modelHint, a.useModel)}
+              <div class="pp-note"><strong>本地协商</strong><p>${E(modelHint)}</p>
+                <a class="pp-muted" href="./notices/index.html#models" target="_blank" rel="noopener">[1] 模型与数据说明</a>
+              </div>
             </section>
           </div>
           <details class="pp-section pp-advanced">
@@ -248,7 +247,7 @@
       points,
       style: v.styles[picked("style")],
       preference: v.prefs[picked("pref")],
-      useModel: data.has("useModel"),
+      useModel: v.settings.useModel,
       shareBlock: data.has("shareBlock"),
       sharePreference: data.has("sharePreference"),
       limit: Number(value("limit")),

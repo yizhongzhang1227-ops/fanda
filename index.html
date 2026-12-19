@@ -21,83 +21,18 @@
     <link rel="stylesheet" href="./boundary.css" />
     <link rel="stylesheet" href="./diary.css" />
     <link rel="stylesheet" href="./suite.css" />
-    <script>
-      // Apply the saved palette before painting. This preference never enters an order.
-      const appearancePicker = (() => {
-        const key = "saig.fanda.appearance.v1";
-        const modes = new Map([
-          ["system", "跟随系统"],
-          ["light", "浅色（白）"],
-          ["dark", "深色（黑）"],
-          ["native", "原生风格"],
-        ]);
-        const system = matchMedia("(prefers-color-scheme: dark)");
-        const root = document.documentElement;
-        const bar = document.querySelector('meta[name="theme-color"]');
-        let choice = "native";
-
-        function apply(value) {
-          choice = modes.has(value) ? value : "native";
-          const palette = choice === "system" ? (system.matches ? "dark" : "light") : choice;
-          // Repaint text and background together, even on controls with hover transitions.
-          if (document.body) root.classList.add("fd-switching");
-          if (palette === "native") delete root.dataset.appearance;
-          else root.dataset.appearance = palette;
-          bar.content = { native: "#125d42", light: "#ffffff", dark: "#17181b" }[palette];
-          if (document.body) {
-            void root.offsetWidth;
-            root.classList.remove("fd-switching");
-          }
-          const select = document.getElementById("appearance");
-          if (select) {
-            select.value = choice;
-            select.title = "外观 · " + modes.get(choice);
-          }
-        }
-        function restore() {
-          try {
-            apply(localStorage.getItem(key));
-          } catch {
-            apply(choice);
-          }
-        }
-        restore();
-        const sync = () => {
-          if (choice === "system") apply(choice);
-        };
-        if (system.addEventListener) system.addEventListener("change", sync);
-        else system.addListener(sync);
-        window.addEventListener("storage", (e) => {
-          if (e.key === key || e.key === null) restore();
-        });
-        window.addEventListener("pageshow", (e) => {
-          if (e.persisted) restore();
-        });
-        document.addEventListener("change", (e) => {
-          if (e.target.id !== "appearance") return;
-          apply(e.target.value);
-          try {
-            localStorage.setItem(key, choice);
-          } catch {
-            // Storage may be unavailable. Keep the selection for this visit.
-          }
-        });
-        return () => `<label class="fd-look">外观
-          <select id="appearance" aria-label="外观" title="外观 · ${modes.get(choice)}">
-            ${[...modes].map(([id, title]) =>
-              `<option value="${id}"${id === choice ? " selected" : ""}>${title}</option>`
-            ).join("")}
-          </select>
-        </label>`;
-      })();
-    </script>
+    <script src="./appearance.js"></script>
   </head>
   <body>
     <header class="fd-top" id="top"></header>
     <script>
       document.getElementById("top").innerHTML = appearancePicker();
     </script>
-    <div style="text-align:center;font-size:13px;line-height:1.6;padding:5px 12px;background:#fff2cc;color:#234637">浏览器体验版　·　虚拟角色与积分，仅保存在此浏览器。跨设备扫码请用<a href="https://github.com/yizhongzhang1227-ops/fanda/tree/4f7212e779e28a42e6720ce09d6fe54f1ed2e2e9" target="_blank" rel="noopener" style="color:inherit">本机部署版</a>。</div><main class="fd-shell">
+    <div class="fd-web-note">
+      浏览器体验版 · 订单只保存在本浏览器，协商与隐私识别使用本地规则。
+      <a href="https://github.com/yizhongzhang1227-ops/fanda#部署范围与模型" target="_blank" rel="noopener">桌面版与 SAIG 模型说明</a>
+    </div>
+    <main class="fd-shell">
       <div class="fd-page" id="page">
         <div class="fd-loading" style="margin:10vh auto;text-align:center"><img src="./logo.svg" alt="饭搭" width="70"><h1>饭搭 · 校园互助</h1><p id="runtimeStep" role="status">正在启动浏览器本地版</p><progress aria-label="加载中"></progress><p>首次加载约 16 MB。订单只在当前浏览器保存。</p><button id="runtimeRetry" class="fd-btn" hidden onclick="location.reload()">重新加载</button></div>
       </div>

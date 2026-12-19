@@ -728,3 +728,13 @@ body {
     background: var(--look-subtle);
   }
 }
+
+.fd-web-note {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 6px 12px;
+  background: var(--look-subtle, #fff2cc);
+  color: var(--look-text, #234637);
+}
+.fd-web-note a { color: inherit; }
