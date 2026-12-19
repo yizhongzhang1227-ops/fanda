@@ -112,6 +112,7 @@ def setup():
             "create table if not exists fd_drafts(key TEXT PRIMARY KEY, stamp INTEGER,value TEXT)"
         )
         trust.init(db)
+        trust.expire_labs(db)
         persona.init(db)
         # 按旧版的默认值一次性建档。保留已有的个人设置，包括接单意愿为零的档案。
         for pid in names:
@@ -286,6 +287,8 @@ def public_order(o, pid):
             out["estimate"] = p["detour"]
     if o["state"] == "options" and o.get("offerExpires"):
         out["offerExpires"] = o["offerExpires"]
+    if o.get("case"):
+        out["case"] = o["case"]
     if o.get("reason") and o["state"] in ("cancelled", "expired"):
         out["reason"] = o["reason"]
     out["ratings"] = {
@@ -390,7 +393,7 @@ def expired(o):
 
 
 def cancel(db, o, why, ex=False):
-    trust.refund(db, o["id"])
+    trust.refund(db, o["id"], reason="超时退回" if ex else "撤回或未匹配退回")
     if o["state"] in ("talk", "options"):
         o.update(chosen=None, deal=None)
     o.update(
@@ -439,6 +442,10 @@ def clockwork():
         try:
             with session(False) as db:
                 o = last(db)
+                due = bool(trust.due_labs(db))
+            if due:
+                with session() as db:
+                    trust.expire_labs(db)
             if expired(o) or invitation_due(o):
                 with session() as db:
                     resumed = expire(db)
@@ -876,7 +883,10 @@ def mutate(db, d, actor, admin=False):
         event(db, o, "RECEIPT", buyer, peer, o["deal"], "本人")
         finish(db, o, o["deal"]["points"])
     elif act == "dispute" and st in ["delivery", "receipt"] and actor in (buyer, peer):
+        reason = d.get("reason", "交接异常")
+        ok(reason in ("未收到餐品", "餐品不符", "交接异常", "送达待核实"), "请选择有效的争议原因")
         trust.dispute(db, oid)
+        o["case"] = dict(reason=reason, opened=stamp(), by=actor)
         o["state"] = "dispute"
         event(
             db,
@@ -889,6 +899,12 @@ def mutate(db, d, actor, admin=False):
         )
     elif act in ("resolve_refund", "resolve_pay") and admin and st == "dispute":
         ok(d.get("confirm") is True, "需要模拟裁判本人确认")
+        ruling = d.get("basis", "人工核实")
+        ok(ruling in ("人工核实", "双方确认未交付", "双方确认已交付", "双方协商一致"), "请选择有效的裁定依据")
+        ok(ruling != ("双方确认未交付" if act == "resolve_pay" else "双方确认已交付"), "裁定与交付情况不一致")
+        o.setdefault("case", {"reason": "交接异常"}).update(
+            closed=stamp(), basis=ruling, outcome="退款" if act == "resolve_refund" else "放款"
+        )
         event(
             db,
             o,

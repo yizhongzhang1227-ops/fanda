@@ -262,6 +262,7 @@ REQUESTER_ENDPOINTS = {
     "/api/persona/settings",
     "/api/persona/diary",
     "/api/trust/escrow",
+    "/api/settlement",
     "/api/trust/credit",
     "/api/trust/limits",
     "/api/trust/lab",
@@ -350,6 +351,10 @@ def buyer_portal(path, d, requester=False):
     if path == "/api/state":
         with session(False) as db:
             return view(db, requester=requester)
+    if path == "/api/settlement":
+        import settlement
+        with session() as db:
+            return settlement.statement(db, buyer)
     if path == "/api/history":
         with session(False) as db:
             arr = []

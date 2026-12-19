@@ -138,12 +138,14 @@ def preview(db, brief):
 def publish(db, d):
     current = preview(db, d.get("brief"))
     C.ok(d.get("preview") == current, "需求或偏好已更新，请核对新委托再授权。")
+    ttl = d.get("waitSeconds", 900)
+    C.ok(type(ttl) is int and ttl in (30, 900), "等待时长须选 30 秒或 15 分钟。")
     return C.launch(
         db,
         dict(
             current,
             now=START,
-            timeout=900,
+            timeout=ttl,
             rounds=3,
             target=max(START, current["deadline"] - 15),
             request=d.get("request"),

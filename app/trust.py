@@ -180,11 +180,11 @@ def _release(db, oid, payee, points=None):
     return _order(db, oid)
 
 
-def refund(db, oid, failed_peer=None):
+def refund(db, oid, failed_peer=None, *, reason="退回冻结"):
     _main(oid)
     if failed_peer is not None:
         _user(failed_peer)
-    return _refund(db, oid, failed_peer)
+    return _refund(db, oid, failed_peer, reason)
 
 
 def _refund(db, oid, failed_peer=None, reason="退回冻结"):
@@ -416,6 +416,19 @@ def _journal(db, pid, is_demo=False):
             o.pop(k)
         orders.append(o)
     return orders
+
+
+def due_labs(db):
+    return db.execute(
+        "SELECT oid FROM tr_deal WHERE status='held' AND oid LIKE 'LAB-%' AND created<=?",
+        (_now() - 60,),
+    ).fetchall()
+
+
+def expire_labs(db):
+    # Recheck while holding the same write transaction as accept/refund.
+    for row in due_labs(db):
+        _refund(db, row["oid"], reason="未接单自动退回")
 
 
 def _labstate(db, actor):
