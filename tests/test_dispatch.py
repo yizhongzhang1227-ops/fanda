@@ -85,3 +85,64 @@ class Dispatch(unittest.TestCase):
         other = self.run_match(retry)
         self.assertNotEqual(other['chosen'], o['chosen'])
         self.assertEqual(o['asked'], other['asked'])
+
+    def api(self, route, **data):
+        return app.portal('/api/dispatch/' + route, data, '', False)
+
+    def test_sandbox_never_spends_or_invites(self):
+        cases = self.api('examples')['cases']
+        r = self.api('test', cases=cases)
+        self.assertEqual(r['success'], 10)
+        self.assertTrue(r['passed'])
+        self.assertLessEqual(r['mean'], 3)
+        for case in r['items']:
+            ids = [p['id'] for group in case['groups'] for p in group['people']]
+            self.assertEqual(len(set(ids)), len(ids))
+            self.assertLessEqual(max(len(g['people']) for g in case['groups']), 3)
+        with C.session(False) as db:
+            self.assertIsNone(C.last(db))
+            self.assertEqual(C.trust.balance(db, C.buyer), 100)
+            self.assertEqual(db.execute('select count(*) from fd_ratelimit').fetchone()[0], 0)
+
+    def test_unmatched_not_counted_as_success(self):
+        cases = self.api('examples')['cases']
+        cases[3]['deadline'] = cases[3]['now']+1
+        r = self.api('test', cases=cases)
+        self.assertFalse(r['passed'])
+        self.assertIsNone(r['mean'])
+        self.assertEqual(r['success'], 9)
+        self.assertEqual(len(r['items'][3]['excluded']), 20)
+        self.assertFalse(r['items'][3]['groups'])
+
+    def test_forced_decline_and_role(self):
+        case = self.api('examples')['cases'][0]
+        r = self.api('test', cases=[case], stress=True)['items'][0]
+        self.assertGreaterEqual(len(r['groups']), 2)
+        self.assertEqual({p['status'] for p in r['groups'][0]['people']}, {'模拟婉拒'})
+        with self.assertRaises(ValueError):
+            app.buyer_portal('/api/dispatch/live', {}, requester=True)
+        with self.assertRaises(ValueError):
+            app.portal('/api/dispatch/live', {}, 'not-a-peer', True)
+
+    def test_trace_uses_real_actions(self):
+        o = self.run_match(self.order())
+        self.assertIsNone(self.api('live')['items'][0]['winner'])
+        o = self.run_match(self.act(o, 'pass'))
+        self.act(o, 'propose')
+        C.setup()
+        live = self.api('live')
+        self.assertEqual(live['items'][0]['winner'], C.names[o['chosen']])
+        self.assertIn('已婉拒', [p['status'] for p in live['items'][0]['groups'][0]['people']])
+        self.assertFalse(live['passed'])
+
+    def test_input_validation_and_auth(self):
+        case = self.api('examples')['cases'][0]
+        for change in [dict(dest=case['pickup']), dict(item="我的手机号"), dict(now=-1),
+                       dict(points=True), dict(deadline=1500), dict(pickup='x')]:
+            with self.assertRaises(ValueError):
+                self.api('test', cases=[dict(case, **change)])
+        for body in [dict(case=case, request='x'), dict(case=dict(case, points=8), request='y',
+                     payOK=True, meetOK=True, placeOK=True)]:
+            with self.assertRaises(ValueError):
+                app.portal('/api/publish', body, '', False)
+        self.assertFalse(self.api('live')['items'])

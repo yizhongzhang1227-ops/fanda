@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import core as C
 import delegation
+import dispatch
 from core import (
     ROOT,
     buyer,
@@ -30,7 +31,7 @@ from core import (
 )
 
 ThreadingHTTPServer.request_queue_size = 96
-PORT = int(os.environ.get("FD3_PORT", "18313"))
+PORT = int(os.environ.get("FD3_PORT", "18315"))
 if not 1024 <= PORT <= 65534:
     raise SystemExit("FD3_PORT 必须在 1024 至 65534 之间。")
 HOST = "127.0.0.1:" + str(PORT)
@@ -345,6 +346,11 @@ def portal(path, d, key, peerOnly, mobile_key=None):
 
 
 def buyer_portal(path, d, requester=False):
+    if path.startswith("/api/dispatch/"):
+        ok(not requester, "只能由本机操作台查看虚构候选。")
+        with session(False) as db:
+            db.execute("BEGIN")
+            return dispatch.handle(db, path, d)
     if path == "/api/preview":
         with session(False) as db:
             return delegation.preview(db, d.get("brief"))
@@ -384,7 +390,11 @@ def buyer_portal(path, d, requester=False):
                         for row in db.execute("SELECT data FROM fd_orders"):
                             if json.loads(row[0]).get("request") == d["request"]:
                                 return view(db, requester=requester)
-                    o = delegation.publish(db, d)
+                    if "case" in d:
+                        ok(not requester, "请在本机核对派单。")
+                        o = dispatch.publish(db, d)
+                    else:
+                        o = delegation.publish(db, d)
                     if not (
                         prev
                         and prev["state"] == "rate"
@@ -491,7 +501,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
             return self.send(
-                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13}
+                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "dispatch": 15}
             )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
@@ -510,6 +520,8 @@ class Handler(BaseHTTPRequestHandler):
             "mobile.js",
             "whu.css",
             "whu.js",
+            "dispatch.js",
+            "dispatch.css",
             "settlement.js",
             "settlement.css",
             "trust.css",
@@ -572,21 +584,21 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(ORIGIN + "/api/status", timeout=2) as r:
-                if json.load(r).get("settlement") != 13:
+                if json.load(r).get("dispatch") != 15:
                     raise ValueError()
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")
         if "--open" in sys.argv:
-            webbrowser.open(ORIGIN + "/#demo")
+            webbrowser.open(ORIGIN + "/#dispatch")
         return
     C.setup()
     with session(False) as db:
         kick(C.last(db) or {})
     for f in [sweeper, C.clockwork]:
         threading.Thread(target=f, daemon=True).start()
-    print("饭搭 · 积分担保版　" + ORIGIN, flush=True)
+    print("饭搭 · 顺路匹配版　" + ORIGIN, flush=True)
     if "--open" in sys.argv:
-        threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#demo"]).start()
+        threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#dispatch"]).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
