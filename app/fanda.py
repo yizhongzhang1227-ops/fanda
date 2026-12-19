@@ -538,7 +538,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
             return self.send(
-                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "credit": 14, "dispatch": 15, "boundary": 12, "suite": "1.0.0"}
+                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "credit": 14, "dispatch": 15, "boundary": 12, "diary": 16, "suite": "1.0.0"}
             )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
@@ -568,6 +568,9 @@ class Handler(BaseHTTPRequestHandler):
             "trust.js",
             "persona.css",
             "persona.js",
+            "diary.js",
+            "diary-art.js",
+            "diary.css",
             "assets/poster.svg",
             "assets/qr.js",
             "logo.svg",
@@ -624,7 +627,7 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(ORIGIN + "/api/status", timeout=2) as r:
-                if json.load(r).get("dispatch") != 15:
+                if json.load(r).get("suite") != "1.0.0":
                     raise ValueError()
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")

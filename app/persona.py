@@ -568,6 +568,9 @@ def handle(db, path, data, actor):
         style = data.get("style", settings(db, actor)["style"])
         if style not in STYLES:
             raise ValueError("请选择有效的日记风格。")
+        if data.get("book") is True and actor == "P00":
+            import diary as journal
+            return journal.book(db, settings(db, actor)["style"], data.get("style"))
         return dict(
             style=style, styles=STYLES, diaries=_diaries(db, actor, style), samples=[]
         )

@@ -1,6 +1,7 @@
 """饭搭 3 · 订单、授权和积分在同一个 SQLite 事务内变更。"""
 
 import contextlib
+import diary as journal
 import json
 import os
 import re
@@ -346,6 +347,12 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
         "source": engine,
         "data": data,
     }
+    if typ in ("OFFER", "INVITE", "SHORTLIST", "COUNTER", "INTENT"):
+        voice = t["style"] if src == buyer else (participant(o, src) or {}).get("style")
+        if voice in journal.STYLES:
+            rec["voice"] = voice
+            word = journal.followup(o["messages"], dst, data, roundNo) if typ == "COUNTER" else typ
+            rec["data"] = {**data, "say": journal.speak(word, voice, data.get("choice"))}
     o["messages"].append(rec)
     import boundary
     boundary.audit(db,o,typ)

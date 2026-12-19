@@ -64,90 +64,7 @@
       },
     };
   const theme = (s) => themes[s] || themes.温柔;
-  let idNum = 0;
-  function bento(s) {
-    const v = theme(s);
-    const accent =
-      s === "温柔" ? "#ffae36" : s === "活泼" ? "#e36937" : "#355371";
-    return `<g stroke-linejoin="round" stroke-linecap="round">
- <ellipse cx="107" cy="161" rx="73" ry="10" fill="${v.deep}" opacity=".16"/>
- <path d="M80 54V38Q80 26 92 26H124Q136 26 136 38V54" fill="none" stroke="${v.deep}" stroke-width="9"/>
- <rect x="31" y="58" width="154" height="96" rx="24" fill="${v.deep}"/>
- <rect x="31" y="53" width="154" height="92" rx="24" fill="${v.main}"/>
- <rect x="22" y="45" width="172" height="39" rx="16" fill="${v.deep}"/>
- <rect x="22" y="40" width="172" height="36" rx="16" fill="${v.pale}"/>
- <path d="M49 53H83" stroke="#ffffff" opacity=".75" stroke-width="7"/>
- <rect x="94" y="40" width="28" height="105" fill="${accent}"/>
- <circle cx="108" cy="95" r="24" fill="#fffdf3"/>
- <path d="M97 96L105 103L120 87" stroke="${v.deep}" stroke-width="7" fill="none"/>
- <path d="M158 37Q158 13 181 12Q181 32 158 37" fill="${v.deep}"/>
- </g>`;
-  }
-  function face(s = "温柔") {
-    return `<svg viewBox="0 0 216 182" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${bento(s)}</svg>`;
-  }
-  function art(d) {
-    const p = theme(d.style),
-      s = d.style,
-      id = "ffpgrad" + ++idNum;
-    const labels = {
-      posted: "发起委托",
-      held: "暂存积分",
-      confirmed: "安排交接",
-      delivered: "餐品送达",
-      settled: "完成结算",
-      cancelled: "取消委托",
-      expired: "委托超时",
-      review: "记录评价",
-      dispute: "复核中",
-      refund: "退回积分",
-    };
-    const milestones = d.rows.map((e) => e.type).filter((k) => labels[k]);
-    const steps = [...new Set(milestones)].slice(-4);
-    const dots = steps
-      .map((k, i) => {
-        let x = steps.length === 1 ? 270 : 80 + (380 / (steps.length - 1)) * i;
-        return `<g transform="translate(${x},0)"><circle cy="572" r="7" fill="${p.deep}"/><circle cy="572" r="2.6" fill="white"/><text y="608" fill="${p.ink}" font-size="17" text-anchor="middle" font-weight="600">${E(labels[k])}</text></g>`;
-      })
-      .join("");
-    const trees = [
-      [28, 314, 0.92],
-      [91, 299, 0.65],
-      [441, 308, 0.76],
-      [505, 322, 1.15],
-      [387, 337, 0.59],
-      [155, 338, 0.68],
-    ]
-      .map(
-        ([x, y, k]) =>
-          `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-3" y="-8" width="6" height="54" rx="2" fill="${p.deep}"/><path d="M-31 5Q-42 -7 -27 -27Q-31 -47 -11 -50Q0 -78 18 -54Q38 -51 31 -32Q51 -5 29 7Q-2 20 -31 5" fill="${p.hill}"/><g fill="#fff9d4" opacity=".62"><circle cx="-21" cy="-21" r="2"/><circle cy="-45" r="4"/><circle cx="14" cy="-28" r="3"/></g></g>`,
-      )
-      .join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 540 720" role="img" aria-label="互助日记匿名分享图" font-family="PingFang SC,Microsoft YaHei,sans-serif" fill="${p.ink}">
-  <defs><linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="${p.bg}"/><stop offset="100%" stop-color="${p.sky}"/></linearGradient></defs>
-  <rect width="540" height="720" fill="${p.bg}"/><rect x="0" y="0" width="540" height="455" fill="url(#${id})"/>
-  <circle cx="428" cy="235" r="77" fill="#fff9da" opacity=".8"/><g fill="white" opacity=".81"><path d="M-22 223Q-8 192 24 205Q47 157 98 197Q130 187 159 220Z"/><path d="M319 251Q332 221 352 232Q387 190 432 229Q470 215 491 253Z"/></g>
-  <path d="M-3 288Q118 187 244 266T544 268V449H-3Z" fill="${p.pale}"/>
-  <path d="M-3 321Q58 264 125 288T257 294T399 282T544 306V453H-3Z" fill="${p.hill}" opacity=".6"/>
-  <g transform="translate(140 222)"><path d="M10 66H246V143H10Z" fill="#fff5da"/><path d="M-4 68L24 45H228L258 68Z" fill="${p.deep}"/><rect x="86" y="24" width="82" height="110" fill="#f7d297"/><path d="M71 32Q95 29 118 5H136Q157 29 184 32L173 40H80Z" fill="${p.deep}"/><rect x="115" y="0" width="24" height="5" rx="2" fill="${p.deep}"/>
-  ${Array.from({ length: 10 }, (_, i) => `<rect x="${23 + i * 22}" y="76" width="10" height="41" fill="${p.deep}" opacity=".6" rx="2"/>`).join("")}<circle cx="127" cy="55" r="10" fill="white"/><path d="M127 48V55L133 58" stroke="${p.deep}" stroke-width="2" fill="none"/></g>
-  ${trees}
-  <path d="M0 354Q38 333 143 344T391 348Q469 329 540 353V466H0Z" fill="${p.hill}"/><path d="M0 408Q187 342 540 422V487H0Z" fill="${p.pale}"/>
-  <path d="M296 367C349 395 68 397 211 459" stroke="#fff2cc" stroke-width="25" fill="none"/>
-  <g transform="translate(54 238) rotate(-6 94 76) scale(.96)">${bento(s)}</g><g transform="translate(486 232) scale(-.94 .94) rotate(-9 100 80)">${bento(s === "活泼" ? "温柔" : "活泼")}</g>
-  <g transform="translate(233 342)"><path d="M17 19V4Q37 -20 57 4V19" stroke="#ae6936" stroke-width="5" fill="none"/><path d="M6 14H68L74 68H0Z" fill="#ffb536"/><path d="M68 14L82 21L88 61L74 68Z" fill="#ea873a"/><path d="M37 56L22 43Q20 28 37 35Q54 28 52 43Z" fill="#fff7d6"/></g>
-  <text x="34" y="48" font-size="21" font-weight="750" letter-spacing="2">饭搭　/　互助日记</text>
-  <rect x="368" y="22" width="140" height="37" rx="19" fill="${p.deep}"/><text x="438" y="47" text-anchor="middle" font-size="16" fill="#fffdf3" font-weight="600">${E(s)}型助手</text>
-  <text x="32" y="116" font-size="38" font-weight="800" letter-spacing="-1">${E(p.motto)}</text>
-  <text x="34" y="156" font-size="21">${E(d.summary)}</text>
-  <rect x="21" y="436" width="498" height="218" rx="22" fill="#fffdf7"/>
-  <text x="47" y="473" font-size="18" fill="${p.deep}">我的虚拟互助单</text>
-  <text x="46" y="522" font-size="32" font-weight="780">${E(d.result)}</text>
-  ${steps.length > 1 ? `<line x1="80" x2="460" y1="572" y2="572" stroke="${p.hill}" stroke-width="3" stroke-dasharray="4 4"/>` : ""}${dots}
-  <text x="28" y="690" font-size="15" font-weight="600">${E(p.footer)}</text>
-  <text x="512" y="690" text-anchor="end" font-size="14">AI 辅助生成 · 模拟日记</text>
- </svg>`;
-  }
+  const face = s => DiaryUI.face(s);
   async function png(svg) {
     let img = new Image(),
       src = URL.createObjectURL(
@@ -170,18 +87,6 @@
       URL.revokeObjectURL(src);
     }
   }
-  async function download(d) {
-    let file = await png(art(d));
-    let u = URL.createObjectURL(file),
-      a = document.createElement("a");
-    a.href = u;
-    a.download = "饭搭-互助日记-" + d.style + ".png";
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 10000);
-  }
-
   const pill = (t, c = "") => `<span class="pp-notch ${c}">${E(t)}</span>`;
   const button = (label, action, cl = "", opt = "") =>
     `<button type="button" data-pp="${action}" class="${cl}" ${opt}>${E(label)}</button>`;
@@ -240,8 +145,8 @@
               </div>
             </section>
             <section class="pp-section">
-              <h3>助手语气</h3>
-              <div class="pp-tone-grid pp-gap" role="group" aria-label="助手语气">
+              <h3>豚豚性格</h3>
+              <div class="pp-tone-grid pp-gap" role="group" aria-label="豚豚性格">
                 ${v.styles.map((s, i) => `<button type="button" class="pp-tone" data-pp="style/${i}" ${mode(a.style === s)}>
                   <span style="background:${theme(s).bg}">${face(s)}</span>${E(s)}
                 </button>`).join("")}
@@ -313,45 +218,6 @@
     };
   }
 
-  function journal(v, key) {
-    const d = v.diaries.find((x) => x.key === key) || v.diaries[0];
-    const head = title(
-      "互助日记",
-      "只记录委托进展与结果。",
-      button("刷新记录", "reload", "pp-mini"),
-    );
-    if (!d) return head + `<section class="pp-section pp-first">
-        ${face(v.style)}<h3>还没有互助记录</h3>
-        <p class="pp-muted">第一次委托后，助手会在这里记下进展。</p>
-        <a href="#home">去委托</a>
-      </section>`;
-    return head + `<div class="pp-layout"><section class="pp-section">
-      <h3>最近的委托</h3>
-      <select class="pp-full pp-gap" aria-label="切换委托" id="pp-journal">
-        ${v.diaries.map((x) =>
-          `<option value="${E(x.key)}" ${x.key === d.key ? "selected" : ""}>${E(x.item)}　/　${E(x.status)}　/　${E(x.key.slice(-5))}</option>`,
-        ).join("")}
-      </select>
-      <div class="pp-message pp-gap2">${face(d.style)}
-        <div><b>${E(d.item)}　${pill(d.status)}</b><p>${E(d.summary)}${d.terms ? " · " + E(d.terms) : ""}</p></div>
-      </div>
-      <h4 class="pp-gap2">委托进展</h4>
-      <ol class="pp-timeline">${d.rows.map((x) =>
-        `<li><time>${E(x.at) || "—"}</time><i></i><span>${E(x.verb)}</span><b>${E(x.terms)}</b></li>`,
-      ).join("")}</ol>
-      <div class="pp-rule"></div>
-      <h4>日记风格</h4>
-      <div class="pp-tabs pp-gap" role="group" aria-label="日记风格">
-        ${v.styles.map((s, i) => button(s, "theme/" + i, "", mode(d.style === s))).join("")}
-      </div>
-    </section>
-    <aside><div class="pp-art">${art(d)}</div>
-      <div class="pp-download">${button("保存匿名分享图", "download", "pp-main")}
-        <small>PNG　1080 × 1440　/　仅下载到本机。分享图省略姓名、餐品、单号、积分数、时间和地点。</small>
-      </div>
-    </aside></div>`;
-  }
-
   async function mount(container, api, kind = "privacy", actor = "P00") {
     if (typeof container === "string") container = document.querySelector(container);
     if (!container) return;
@@ -360,20 +226,9 @@
     container.replaceChildren(root);
     const $ = (s) => root.querySelector(s);
     const get = (p, d = {}) => api("/api/persona/" + p, d);
-    const isDiary = kind === "diary";
-    let state, key = "", busy = false;
+    let state, busy = false;
     root.innerHTML = '<div class="pp-empty">正在读取本机记录…</div>';
-
-    function render() {
-      if (!isDiary) {
-        root.innerHTML = profile(state);
-        return;
-      }
-      root.innerHTML =
-        '<div data-pp-error class="pp-alert" role="alert" hidden></div>' +
-        journal(state, key);
-      key = $("#pp-journal")?.value || "";
-    }
+    function render() {root.innerHTML=profile(state)}
     function error(msg) {
       if (!$("[data-pp-error]"))
         root.innerHTML = '<div class="pp-alert" role="alert" data-pp-error></div>';
@@ -387,13 +242,13 @@
       $("[data-pp-status]").textContent = "有修改尚未保存";
     }
     try {
-      state = await get(isDiary ? "diary" : "state");
+      state = await get("state");
       render();
     } catch (err) {
       error(err.message);
       return;
     }
-    if (!isDiary) {
+    {
       root.addEventListener("input", changed);
       root.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -425,13 +280,6 @@
           fields.disabled = false;
         }
       });
-    } else {
-      root.addEventListener("change", (e) => {
-        if (e.target.id === "pp-journal") {
-          key = e.target.value;
-          render();
-        }
-      });
     }
     root.addEventListener("click", async (e) => {
       const el = e.target.closest("[data-pp]");
@@ -446,25 +294,7 @@
         changed();
         return;
       }
-      busy = true;
-      el.disabled = true;
-      try {
-        if (fn === "reload" || fn === "theme") {
-          const style = fn === "theme" ? state.styles[+n] : state.style;
-          state = await get("diary", { style });
-          if (fn === "reload") key = "";
-          render();
-        } else if (fn === "download") {
-          await download(state.diaries.find((d) => d.key === key));
-          el.textContent = "已生成分享图　·　再次保存";
-        }
-      } catch (err) {
-        error(err.message);
-      } finally {
-        busy = false;
-        el.disabled = false;
-      }
     });
   }
-  window.PersonaUI = { mount, face, art, png };
+  window.PersonaUI = { mount, face, png };
 })();

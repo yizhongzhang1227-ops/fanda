@@ -1,0 +1,296 @@
+[
+  {
+    "item": "加蛋热干面",
+    "style": "温柔",
+    "state": "rate",
+    "steps": [
+      {
+        "no": 1,
+        "at": "11:40:00",
+        "code": "PUBLISH",
+        "points": 6,
+        "when": "12:20"
+      },
+      {
+        "no": 9,
+        "at": "11:43:45",
+        "code": "SHORTLIST",
+        "partner": 1,
+        "points": 4,
+        "when": "11:59"
+      },
+      {
+        "no": 10,
+        "at": "11:44:10",
+        "code": "COUNTER",
+        "partner": 1,
+        "points": 3,
+        "when": "11:54",
+        "turn": 1,
+        "phrasing": "COUNTER"
+      },
+      {
+        "no": 11,
+        "at": "11:44:35",
+        "code": "INTENT",
+        "partner": 1,
+        "points": 4,
+        "when": "11:59",
+        "turn": 1,
+        "kept": true,
+        "voice": "利落"
+      },
+      {
+        "no": 12,
+        "at": "11:45:00",
+        "code": "COUNTER",
+        "partner": 1,
+        "points": 3,
+        "when": "11:54",
+        "turn": 2,
+        "phrasing": "repeat"
+      },
+      {
+        "no": 13,
+        "at": "11:45:25",
+        "code": "INTENT",
+        "partner": 1,
+        "points": 3,
+        "when": "11:54",
+        "turn": 2,
+        "kept": false,
+        "voice": "利落"
+      },
+      {
+        "no": 14,
+        "at": "11:45:50",
+        "code": "PROPOSED",
+        "partner": 1,
+        "points": 3,
+        "when": "11:54"
+      },
+      {
+        "no": 15,
+        "at": "11:47:05",
+        "code": "LOCK",
+        "partner": 1,
+        "points": 3,
+        "when": "11:54"
+      },
+      {
+        "no": 16,
+        "at": "11:48:20",
+        "code": "DROPOFF"
+      },
+      {
+        "no": 17,
+        "at": "11:49:35",
+        "code": "RECEIPT"
+      },
+      {
+        "no": 18,
+        "at": "11:50:00",
+        "code": "SETTLED",
+        "points": 3,
+        "returned": 3,
+        "when": "11:54"
+      }
+    ],
+    "date": "演示时钟"
+  },
+  {
+    "item": "番茄牛肉粉",
+    "style": "活泼",
+    "state": "rate",
+    "steps": [
+      {
+        "no": 1,
+        "at": "11:40:00",
+        "code": "PUBLISH",
+        "points": 6,
+        "when": "12:20"
+      },
+      {
+        "no": 9,
+        "at": "11:43:45",
+        "code": "SHORTLIST",
+        "partner": 1,
+        "points": 3,
+        "when": "12:09"
+      },
+      {
+        "no": 10,
+        "at": "11:44:10",
+        "code": "COUNTER",
+        "partner": 1,
+        "points": 3,
+        "when": "12:09",
+        "turn": 1,
+        "phrasing": "COUNTER"
+      },
+      {
+        "no": 11,
+        "at": "11:44:35",
+        "code": "INTENT",
+        "partner": 1,
+        "points": 3,
+        "when": "12:09",
+        "turn": 1,
+        "kept": false,
+        "voice": "利落"
+      },
+      {
+        "no": 12,
+        "at": "11:45:00",
+        "code": "DECLINE",
+        "partner": 1
+      },
+      {
+        "no": 13,
+        "at": "11:45:25",
+        "code": "SHORTLIST",
+        "partner": 2,
+        "points": 1,
+        "when": "12:09"
+      },
+      {
+        "no": 14,
+        "at": "11:45:50",
+        "code": "COUNTER",
+        "partner": 2,
+        "points": 1,
+        "when": "12:09",
+        "turn": 1,
+        "phrasing": "COUNTER"
+      },
+      {
+        "no": 15,
+        "at": "11:46:15",
+        "code": "INTENT",
+        "partner": 2,
+        "points": 1,
+        "when": "12:09",
+        "turn": 1,
+        "kept": false,
+        "voice": "活泼"
+      },
+      {
+        "no": 16,
+        "at": "11:46:40",
+        "code": "PROPOSED",
+        "partner": 2,
+        "points": 1,
+        "when": "12:09"
+      },
+      {
+        "no": 17,
+        "at": "11:47:55",
+        "code": "LOCK",
+        "partner": 2,
+        "points": 1,
+        "when": "12:09"
+      },
+      {
+        "no": 18,
+        "at": "11:49:10",
+        "code": "DROPOFF"
+      },
+      {
+        "no": 19,
+        "at": "11:50:25",
+        "code": "RECEIPT"
+      },
+      {
+        "no": 20,
+        "at": "11:50:50",
+        "code": "SETTLED",
+        "points": 1,
+        "returned": 5,
+        "when": "12:09"
+      }
+    ],
+    "date": "演示时钟"
+  },
+  {
+    "item": "桂花米糕",
+    "style": "利落",
+    "state": "cancelled",
+    "steps": [
+      {
+        "no": 1,
+        "at": "11:40:00",
+        "code": "PUBLISH",
+        "points": 6,
+        "when": "12:20"
+      },
+      {
+        "no": 9,
+        "at": "11:43:45",
+        "code": "SHORTLIST",
+        "partner": 1,
+        "points": 3,
+        "when": "12:13"
+      },
+      {
+        "no": 10,
+        "at": "11:44:10",
+        "code": "COUNTER",
+        "partner": 1,
+        "points": 3,
+        "when": "12:13",
+        "turn": 1,
+        "phrasing": "COUNTER"
+      },
+      {
+        "no": 11,
+        "at": "11:44:35",
+        "code": "INTENT",
+        "partner": 1,
+        "points": 3,
+        "when": "12:13",
+        "turn": 1,
+        "kept": false,
+        "voice": "利落"
+      },
+      {
+        "no": 12,
+        "at": "11:45:00",
+        "code": "PROPOSED",
+        "partner": 1,
+        "points": 3,
+        "when": "12:13"
+      },
+      {
+        "no": 13,
+        "at": "11:46:15",
+        "code": "LOCK",
+        "partner": 1,
+        "points": 3,
+        "when": "12:13"
+      },
+      {
+        "no": 14,
+        "at": "11:47:30",
+        "code": "DROPOFF"
+      },
+      {
+        "no": 15,
+        "at": "11:48:45",
+        "code": "DISPUTE"
+      },
+      {
+        "no": 16,
+        "at": "11:50:00",
+        "code": "RULING",
+        "verdict": "退回"
+      },
+      {
+        "no": 17,
+        "at": "11:50:25",
+        "code": "CANCEL",
+        "points": 6
+      }
+    ],
+    "date": "演示时钟"
+  }
+]

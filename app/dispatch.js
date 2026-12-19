@@ -184,20 +184,22 @@ window.FD15 = (() => {
     const id = crypto.randomUUID();
     modal(
       "核对这次委托",
-      `<div class="dp"><h3>${esc(t.item)}</h3><p>${path(t)}　${tm(t.now)} 出发 · ${tm(t.deadline)} 前送到</p><p>同意本单公开取餐点与交接点、发起见面邀请并冻结最多 ${t.points} 虚拟积分。按当前可用同学重新排序，由接单方本人确认。等待上限 15 分钟。</p>
-    <button class="d-main" id="d-confirm">授权并派单</button><p id="d-err"></p></div>`,
+      `<div class="dp"><h3>${esc(t.item)}</h3><p>${path(t)}　${tm(t.now)} 出发 · ${tm(t.deadline)} 前送到</p><p>按当前可用同学重新排序，由接单方本人确认。等待上限 15 分钟。</p>
+    ${JX.consent(t)}<button class="d-main" id="d-confirm" disabled>授权并派单</button><p id="d-err"></p></div>`,
     );
-    el("d-confirm").onclick = async (e) => {
-      if (busy) return;
+    const submit = el("d-confirm");
+    submit.closest(".dp").onchange=()=>{submit.disabled=busy || !JX.authorized()};
+    submit.onclick = async (e) => {
+      if (busy || !JX.authorized()) return;
       busy = true;
       e.target.disabled = true;
       try {
         await api("/api/publish", {
           case: t,
           request: id,
-          payOK: true,
-          meetOK: true,
-          placeOK: true,
+          payOK: el("jxPay").checked,
+          meetOK: el("jxMeet").checked,
+          placeOK: el("jxPlace").checked,
         });
         closeM();
         selected = 0;

@@ -44,7 +44,7 @@ const titles = {
   escrow: "积分担保",
   privacy:"界限",
   credit: "互助信用",
-  diary: "互助日记",
+  diary: "豚豚日记",
   personality: "我的助手",
 };
 let S = null,
@@ -255,7 +255,7 @@ async function fillHistory() {
       v.orders
         .map(
           (o) =>
-            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div>${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div>`,
+            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div><div>${btn("日记","DiaryUI.openOrder('"+o.id+"')","sm")}${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div></div>`,
         )
         .join("") || '<p class="fd-desc">完成第一笔后可在这里回看。</p>';
   } catch (e) {
@@ -398,7 +398,8 @@ async function render() {
       subnav(["personality","privacy", "diary", "credit"]) +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
-    await PersonaUI.mount(el, api, page, S.actor);
+    if (page==="diary") await DiaryUI.mount(el,api);
+    else await PersonaUI.mount(el, api, page, S.actor);
   } catch (e) {
     if (n === seq) mountErr(e);
   }
@@ -457,6 +458,7 @@ async function sync() {
       if ($("confirmButton")) closeM();
       await loadAccount();
     }
+    if (page === "diary" && (newOrder || prefs)) await target.querySelector(".jr")?.refreshBook?.();
     if (page === "room" && newOrder) {
       if (
         $("modal").open &&
@@ -790,10 +792,11 @@ function buttons(o) {
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
   else if (!guest && o.state === "done")
-    actions = link("查看信用变化", "credit", "primary") + link("再发一单", "new") + link("查看日记", "diary");
-  else if (!guest && term.includes(o.state)) actions = link("再发一单", "new", "primary") + link("查看日记", "diary");
+    actions = link("查看信用变化", "credit", "primary") + link("再发一单", "new");
+  else if (!guest && term.includes(o.state)) actions = link("再发一单", "new", "primary");
   if (guest) actions += btn("互评规则", "Credit.showRules()", "sm");
   if (!guest && o.state === "rate") actions += orderEntry();
+  if (!guest) actions += btn("本单日记", "DiaryUI.openOrder('"+o.id+"')", "sm");
   return actions ? `<div class="fd-actions actline">${actions}</div>` : "";
 }
 function ratings(o) {
@@ -1013,7 +1016,7 @@ function duoBuyer(o) {
   const [title, note] = caption(o);
   return `<div><h2>${esc(title)}</h2><p class="fd-desc">${esc(note)}</p></div>
  <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${fundLine(o)}${ratings(o)}
- ${term.includes(o.state) ? `<div class="fd-actions">${o.state === "done" ? link("查看信用变化", "credit", "primary") : ""}${btn("再演示一单", "duoFresh()", "sm")}${link("看日记", "diary", "sm")}</div>` : buttons(o)}`;
+ ${term.includes(o.state) ? `<div class="fd-actions">${o.state === "done" ? link("查看信用变化", "credit", "primary") : ""}${btn("再演示一单", "duoFresh()", "sm")}${btn("本单日记", "DiaryUI.openOrder('"+o.id+"')", "sm")}</div>` : buttons(o)}`;
 }
 function demoActions() {
   return `<div class="fd-actions duo-choice">${btn(S.order?.state === "rate" ? "在电脑补评上一单" : "用电脑接单", "duoConnect(false)", "primary lg", "duoLocal")}${btn("生成接单码", "duoConnect(true)", "", "duoQR")}</div>`;
