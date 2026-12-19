@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import core as C
 import delegation
+import boundary
 from core import (
     ROOT,
     buyer,
@@ -30,7 +31,7 @@ from core import (
 )
 
 ThreadingHTTPServer.request_queue_size = 96
-PORT = int(os.environ.get("FD3_PORT", "18313"))
+PORT = int(os.environ.get("FD3_PORT", "18412"))
 if not 1024 <= PORT <= 65534:
     raise SystemExit("FD3_PORT 必须在 1024 至 65534 之间。")
 HOST = "127.0.0.1:" + str(PORT)
@@ -280,6 +281,31 @@ REQUESTER_ACTIONS = {
 
 def portal(path, d, key, peerOnly, mobile_key=None):
     """Only an unpaired request on the loopback host is an operator request."""
+    if path.startswith("/api/boundary/"):
+        route=path[len("/api/boundary/"):]
+        if key:
+            def check():
+                with pguard:
+                    ok(mobile_key is None and pair.get('oid')==d.get('oid'),'请使用对应订单。')
+                    return check_token(pair,key,peerOnly)
+            pid=check()
+            return boundary.helper(route,d,pid,check)
+        with pguard:
+            ok(not peerOnly or mobile_key is not None,"请先配对。")
+            if mobile_key is not None:
+                ok(check_token(mobile,mobile_key,peerOnly)==buyer,'请使用发单端。')
+            ok(route in ('state','settings','resolve','test'),'此操作需要本单接单身份。')
+            if route!='test':
+                with session() as db:return boundary.owner(db,route,d)
+            with session(False) as db: enabled=boundary.online(db)
+        idx=d.get('index')
+        if idx is not None:
+            ok(type(idx)==int and 0<=idx<len(boundary.CASES),'请检查样例。')
+            lines=boundary.CASES[idx][1:]
+        else:
+            lines=d.get('lines')
+            ok(type(lines)==list and 1<=len(lines)<=4,'请提供一至四条虚构来信。')
+        return boundary.probe(lines,enabled)
     if path in ("/api/join", "/api/mobile/join"):
         ok(not key or path == "/api/join", "请使用对应角色的二维码。")
         ok(mobile_key is None or path == "/api/mobile/join", "请使用对应角色的二维码。")
@@ -429,7 +455,9 @@ def buyer_portal(path, d, requester=False):
             "/api/persona/state",
             "/api/persona/settings",
         }:
-            return persona.handle(db, path, d, buyer)
+            result=persona.handle(db, path, d, buyer)
+            if path.endswith("settings"):boundary.clean(db)
+            return result
     raise ValueError("未注册的请求。")
 
 
@@ -491,7 +519,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
             return self.send(
-                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13}
+                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "boundary": 12}
             )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
@@ -510,6 +538,7 @@ class Handler(BaseHTTPRequestHandler):
             "mobile.js",
             "whu.css",
             "whu.js",
+            "boundary.js", "boundary.css", "assets/jiexian.png",
             "settlement.js",
             "settlement.css",
             "trust.css",
@@ -572,7 +601,7 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(ORIGIN + "/api/status", timeout=2) as r:
-                if json.load(r).get("settlement") != 13:
+                if json.load(r).get("boundary") != 12:
                     raise ValueError()
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")
@@ -584,7 +613,7 @@ def main():
         kick(C.last(db) or {})
     for f in [sweeper, C.clockwork]:
         threading.Thread(target=f, daemon=True).start()
-    print("饭搭 · 积分担保版　" + ORIGIN, flush=True)
+    print("饭搭 · 界限与积分担保　" + ORIGIN, flush=True)
     if "--open" in sys.argv:
         threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#demo"]).start()
     try:

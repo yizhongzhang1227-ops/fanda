@@ -40,7 +40,7 @@ def data_home():
     )
 
 
-HOME = data_home() if os.environ.get("FD3_DATA") else data_home() / "escrow13"
+HOME = data_home() if os.environ.get("FD3_DATA") else data_home() / "boundary12"
 HOME.mkdir(parents=True, exist_ok=True, mode=0o700)
 DB = HOME / "campus.sqlite3"
 buyer = "P00"
@@ -114,6 +114,8 @@ def setup():
         trust.init(db)
         trust.expire_labs(db)
         persona.init(db)
+        import boundary
+        boundary.setup(db)
         # 按旧版的默认值一次性建档。保留已有的个人设置，包括接单意愿为零的档案。
         for pid in names:
             if pid == buyer:
@@ -345,6 +347,8 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
         "data": data,
     }
     o["messages"].append(rec)
+    import boundary
+    boundary.audit(db,o,typ)
     diary = {
         "PUBLISH": "posted",
         "LOCK": "confirmed",
