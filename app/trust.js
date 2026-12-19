@@ -130,7 +130,7 @@
       remaining,
       focus = "P00",
       risk = "pair",
-      scopeView = "mine",
+      scopeView = kind === "escrow" ? "lab" : "mine",
       page = 0,
       selected = "all",
       viewer = "P00",

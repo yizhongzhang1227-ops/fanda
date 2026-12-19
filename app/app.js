@@ -40,7 +40,7 @@ const titles = {
   home: "帮我带饭",
   room: "我的订单",
   map: "取餐路线",
-  escrow: "积分账户",
+  escrow: "积分担保",
   credit: "互助信用",
   diary: "互助日记",
   personality: "我的助手",
@@ -365,6 +365,7 @@ async function render() {
     if (n !== seq) return;
     S = v;
     window.fandaHasModel = !!v.model;
+    labOpen = false;
     page = guest
       ? "room"
       : location.hash.slice(1) || (active(v.order) ? "room" : "home");
@@ -383,15 +384,14 @@ async function render() {
     if (page === "home") return home();
     if (page === "room") return room();
     if (page === "map") return campus();
+    if (page === "escrow") return await loadAccount();
     const o = S.order;
     target.innerHTML =
       `<div id="ongoing">${promptOrder(o)}</div>` +
-      (page === "escrow"
-        ? subnav(["escrow", "credit"])
-        : subnav(["personality", "diary", "credit"])) +
+      subnav(["personality", "diary", "credit"]) +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
-    if (["credit", "escrow"].includes(page))
+    if (page === "credit")
       await TrustUI.mount(el, api, page, S.actor);
     else await PersonaUI.mount(el, api, page, S.actor);
   } catch (e) {
@@ -441,6 +441,10 @@ async function sync() {
       return;
     }
     if (newOrder && $("ongoing")) $("ongoing").innerHTML = promptOrder(v.order);
+    if (page === "escrow" && !labOpen && (newOrder || v.available !== previous.available)) {
+      if ($("confirmButton")) closeM();
+      await loadAccount();
+    }
     if (page === "room" && newOrder) {
       if (
         $("modal").open &&
@@ -611,7 +615,7 @@ function schedulePreview(delay = 230) {
       request = uuid();
       prepared = { brief, preview: t, request };
       $("preview").innerHTML =
-        `<p class="itemline">${esc(t.item)}</p>${card(t)}`;
+        `<p class="itemline">${esc(t.item)}</p>${card(t)}<label class="ft-fast"><input type="checkbox" id="fastExpiry"> 30 秒超时演示 <small>默认等待 15 分钟</small></label>`;
       $("notice").textContent =
         `同意向受邀方提供餐品与公共地点、询问见面意愿，并冻结 ${t.points} 积分。确认收餐后才会转出实际积分。` +
         (t.mode === "model" ? " 将使用已开启的模型服务。" : "");
@@ -638,6 +642,7 @@ async function delegate() {
   try {
     const z = await api("/api/publish", {
       ...prepared,
+      waitSeconds: $("fastExpiry")?.checked ? 30 : 900,
       placeOK: true,
       payOK: true,
       meetOK: true,
@@ -770,7 +775,7 @@ function buttons(o) {
     actions =
       (guest ? "" : a(`确认收餐并转出 ${o.deal.points} 积分`, "pay")) + issue;
   else if (o.state === "dispute" && !guest && !mobileOwner)
-    actions = `<details><summary>演示工具 · 模拟裁判</summary>${btn("按约结算", "confirmExtra('resolve_pay')") + btn("全额退回", "confirmExtra('resolve_refund')")}</details>`;
+    actions = link("查看争议并裁定", "escrow", "primary");
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
   else if (!guest && term.includes(o.state))
@@ -808,6 +813,7 @@ function room() {
    ${progress(o)}
    <div class="fd-btw meal"><h2>${esc(o.task.item)}</h2>${chip(o.deal ? (guest ? "小满" : nameOf(o.chosen)) : S.status[o.state])}</div>
    ${card(o.task, o.deal, o.estimate)}
+   ${fundLine(o)}
    ${ratings(o)}
    ${buttons(o)}
    <p class="fd-desc" id="offline" hidden>连接暂时中断，正在恢复…</p>
@@ -831,7 +837,7 @@ function confirmExtra(kind) {
   }[kind];
   modal(
     row[0],
-    `<p class="fd-desc">${row[1]}</p>${btn(row[2], `act('${kind}','${S.actor}')`, "primary", "confirmButton")}`,
+    `<p class="fd-desc">${row[1]}</p>${casePicker(kind)}${btn(row[2], `submitCase('${kind}','${S.order.id}',${S.order.rev})`, "primary", "confirmButton")}`,
   );
 }
 async function act(action, actor, extra = {}) {
@@ -858,6 +864,7 @@ async function act(action, actor, extra = {}) {
     header();
     if (page === "room") room();
     else if (demoMode()) await demoView();
+    else if (page === "escrow") await loadAccount();
     else if (preparingNext()) {
       updateServiceNote();
       schedulePreview(0);
@@ -897,7 +904,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${chip("虚拟订单")}${link("返回饭搭", "home", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("积分担保","escrow","sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {
@@ -990,7 +997,7 @@ function duoBuyer(o) {
   if (!o) return demoCompose();
   const [title, note] = caption(o);
   return `<div><h2>${esc(title)}</h2><p class="fd-desc">${esc(note)}</p></div>
- <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${ratings(o)}
+ <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${fundLine(o)}${ratings(o)}
  ${term.includes(o.state) ? `<div class="fd-actions">${btn("再演示一单", "duoFresh()", "primary")}${link("看日记", "diary", "sm")}</div>` : buttons(o)}`;
 }
 function demoActions() {
@@ -1034,7 +1041,8 @@ function duoReceiver(o) {
       options:
         btn("愿意接单", "duoAct('propose')", "primary lg", "duoAccept") +
         btn("这次不方便", "duoAct('pass')", "", "duoPass"),
-      delivery: btn("已送达", "duoAct('deliver')", "primary lg", "duoDeliver"),
+      delivery: btn("已送达", "duoAct('deliver')", "primary lg", "duoDeliver") + btn("申请复核", "peerCase()"),
+      receipt: btn("申请复核", "peerCase()"),
       rate: doneRate
         ? ""
         : btn(

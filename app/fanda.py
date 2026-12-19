@@ -510,6 +510,8 @@ class Handler(BaseHTTPRequestHandler):
             "mobile.js",
             "whu.css",
             "whu.js",
+            "settlement.js",
+            "settlement.css",
             "trust.css",
             "trust.js",
             "persona.css",
