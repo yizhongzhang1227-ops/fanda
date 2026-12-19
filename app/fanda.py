@@ -268,6 +268,8 @@ REQUESTER_ENDPOINTS = {
     "/api/state",
     "/api/route",
     "/api/draft",
+    "/api/overview",
+    "/api/trace",
     "/api/preview",
     "/api/publish",
     "/api/action",
@@ -408,6 +410,10 @@ def portal(path, d, key, peerOnly, mobile_key=None):
 
 
 def buyer_portal(path, d, requester=False):
+    if path in ("/api/overview","/api/trace"):
+        import overview
+        with session(False) as db:
+            return overview.overview(db) if path=="/api/overview" else overview.trace(db,d.get("oid"))
     if path == "/api/persona/settings":
         return preferences("persona",d)
     if path in ("/api/persona/state","/api/persona/diary"):
@@ -580,6 +586,7 @@ class Handler(BaseHTTPRequestHandler):
         }.get(self.path, self.path[1:])
         if path not in [
             "index.html",
+            "overview.js", "suite.css", "assets/ride.svg",
             "app.js",
             "personal.css",
             "app.css",
@@ -661,7 +668,7 @@ def main():
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")
         if "--open" in sys.argv:
-            webbrowser.open(ORIGIN + "/#home")
+            webbrowser.open(ORIGIN + "/#overview")
         return
     C.setup()
     with session(False) as db:
@@ -670,7 +677,7 @@ def main():
         threading.Thread(target=f, daemon=True).start()
     print("饭搭 · 校园互助　" + ORIGIN, flush=True)
     if "--open" in sys.argv:
-        threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#home"]).start()
+        threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#overview"]).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

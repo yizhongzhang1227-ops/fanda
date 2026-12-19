@@ -48,7 +48,7 @@ function mobileHeader() {
       ? "小满 · 发单端"
       : "校园互助";
   $("top").innerHTML =
-    `<div class="m-head"><a href="${guest ? "#peer" : "#home"}" class="m-brand"><img src="/logo.svg" width="34" height="34" alt="">饭搭</a>
+    `<div class="m-head"><a href="${guest ? "#peer" : "#overview"}" class="m-brand" aria-label="饭搭总览"><img src="/logo.svg" width="34" height="34" alt="">饭搭</a>
  <span class="m-who">${esc(who)}</span>
  <span class="m-credit">${glyph("escrow")} ${S.available} 分</span>
  ${!guest && !mobileOwner ? btn("配对", "chooseDevice()", "sm") : ""}</div>`;
@@ -141,7 +141,7 @@ async function beginMobile() {
 }
 phoneMedia.addEventListener("change", () => {
   if (S && !mobileOwner) {
-    if (page === "dispatch") return header();
+    if (page === "dispatch" || page==="overview") return header();
     if (["demo","privacy","room"].includes(page) || (page==="home" && $("brief"))) { header();return; }
     if (["personality", "diary", "escrow", "credit"].includes(page)) {
       header();

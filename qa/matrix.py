@@ -119,6 +119,9 @@ for batch in range(12):
                     db.execute("select count(*) from tr_rating").fetchone()[0]
                     == sum(r["status"] == "paid" for r in ledger["orders"]) * 2
                 )
+            trace=host("trace",{"oid":t.oid})
+            assert all(trace["checks"].values()),(scenario,trace["checks"])
+            assert trace["held"]==0
             counts[scenario] += 1
     finally:
         t.doCleanups()

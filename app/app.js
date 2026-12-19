@@ -37,6 +37,7 @@ const when = (ts) =>
     hour12: false,
   });
 const titles = {
+  overview:"总览",
   home: "帮我带饭",
   room: "我的订单",
   dispatch: "顺路匹配",
@@ -323,11 +324,11 @@ async function init() {
 function header() {
   if (demoMode()) return duoHeader();
   if (mobileHeader()) return;
-  const nav = Object.entries(titles).filter(([k]) => k !== "diary" && k !== "map");
+  const nav = ["overview","home","room","dispatch","escrow","credit","diary","privacy","personality"].map(k=>[k,titles[k]]);
   $("top").innerHTML =
-    `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#home"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "武汉大学 · 校园互助"}</small></span></a>
+    `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#overview"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "FANDA"}</small></span></a>
     ${guest ? chip("接单端") : `<nav class="fd-nav">${nav.map(([k, v]) => `<a class="${page === k ? "on" : ""}" href="#${k}">${v}${k === "room" && active(S.order) ? " •" : ""}</a>`).join("")}</nav>`}
-    <div class="fd-side"><span class="fd-balance"><i>分</i>${S.available}</span>${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
+    <div class="fd-side">${page==="overview"?"":'<span class="fd-balance"><i>分</i>'+S.available+'</span>'}${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
 }
 async function pairing() {
   if (guest || mobileOwner) return;
@@ -370,7 +371,7 @@ async function render() {
     labOpen = false;
     page = guest
       ? "room"
-      : location.hash.slice(1) || (active(v.order) ? "room" : "home");
+      : location.hash.slice(1) || (mobileOwner ? (active(v.order)?"room":"home") : "overview");
     if (["ten","audit"].includes(page)) page = "dispatch";
     if (mobileOwner && page === "dispatch") page = "map";
     if (page === "new") page = "home";
@@ -385,6 +386,7 @@ async function render() {
       "饭搭 · " +
       (guest ? "接单端" : preparingNext() ? "新订单" : titles[page]);
     header();
+    if (page === "overview") return await Workspace.mount();
     if (page === "home") return home();
     if (page === "room") return room();
     if (page === "dispatch") return await FD15.mount();
@@ -395,7 +397,7 @@ async function render() {
     const o = S.order;
     target.innerHTML =
       `<div id="ongoing">${promptOrder(o)}</div>` +
-      subnav(["personality","privacy", "diary", "credit"]) +
+      (compact()?subnav(["personality","privacy", "diary", "credit"]):"") +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
     if (page==="diary") await DiaryUI.mount(el,api);
@@ -423,6 +425,7 @@ async function sync() {
     const previous = S;
     S = v;
     JX.tick();
+    if(page==="overview") Workspace.refresh(newOrder||prefs||device);
     if (device || newOrder || v.available !== previous.available) header();
     if (demoMode()) {
       if (
@@ -928,7 +931,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#home"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("界限","privacy","sm")}${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "home", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#overview"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("界限","privacy","sm")}${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "overview", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {

@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="./dispatch.css" />
     <link rel="stylesheet" href="./boundary.css" />
     <link rel="stylesheet" href="./diary.css" />
+    <link rel="stylesheet" href="./suite.css" />
   </head>
   <body>
     <header class="fd-top" id="top"></header>
@@ -39,6 +40,7 @@
     <script src="./whu.js"></script>
     <script src="./diary-art.js"></script>
     <script src="./diary.js"></script>
+    <script src="./overview.js"></script>
     <script src="./persona.js"></script>
     <script src="./trust.js"></script>
     <script src="./mobile.js"></script>
@@ -49,7 +51,7 @@
     <script>
       if (location.protocol === "file:") {
         // Local files cannot make authenticated same-origin API requests.
-        const url = "http://127.0.0.1:18616/index.html#home";
+        const url = "http://127.0.0.1:18616/index.html#overview";
         const target = document.getElementById("page");
         target.innerHTML = `<section class="fd-core fd-card fd-slim">
           <div class="fd-brand"><img src="./logo.svg" alt="">饭搭 · 校园互助</div>

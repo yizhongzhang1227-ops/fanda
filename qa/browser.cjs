@@ -206,7 +206,7 @@ async function configure(p) {
   await go(p, "home", "#brief");
   await wait(p, "#jxPlace");
   if (await p.locator('a[href="#overview"]').count()) {
-    await go(p, "overview", "#page h1");
+    await go(p, "overview", ".ws-hero h1");
     await shot(p, "00-overview");
     await go(p, "home", "#brief");
     await wait(p, "#jxPlace");
@@ -593,7 +593,27 @@ async function restart(p, id) {
   await shot(page2, "19-recovery", true);
   if (await page2.locator('a[href="#overview"]').count()) {
     await go(page2, "overview", "#page h1");
+    await wait(page2,"[data-trace]");
+    assert.equal(await page2.locator("[data-trace]").count(),3);
     await shot(page2, "20-overview", true);
+    await q(page2,"#wsFilter").selectOption("refunded");
+    assert.equal(await page2.locator("[data-trace]").count(),1);
+    await q(page2,"#wsFilter").selectOption("all");
+    await q(page2,"#wsQuery").fill(id.slice(-7));
+    assert.equal(await page2.locator("[data-trace]").count(),1);
+    await click(page2,"[data-trace]");
+    await wait(page2,"#wsExport");
+    assert.equal(await page2.locator(".ws-flags .warn").count(),0);
+    await shot(page2,"21-trace");
+    const file=page2.waitForEvent("download");
+    await click(page2,"#wsExport");
+    const exported=JSON.parse(require('fs').readFileSync(await (await file).path(),'utf8'));
+    assert.equal(exported.oid,id);
+    assert.equal(exported.held,0);
+    await click(page2,"#wsDiary");
+    await wait(page2,"#jr-orders");
+    assert.equal(await q(page2,"#jr-orders").inputValue(),id);
+    log("overview and per-order reconciliation",{checks:Object.keys(exported.checks).length})
   }
   log("server restart", { orderCount: diary.length, held: cash.wallet.locked });
 }
