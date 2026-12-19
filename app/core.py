@@ -925,8 +925,9 @@ def mutate(db, d, actor, admin=False):
     elif act in ("resolve_refund", "resolve_pay") and admin and st == "dispute":
         ok(d.get("confirm") is True, "需要模拟裁判本人确认")
         ruling = d.get("basis", "人工核实")
-        ok(ruling in ("人工核实", "双方确认未交付", "双方确认已交付", "双方协商一致"), "请选择有效的裁定依据")
+        ok(ruling in ("人工核实", "双方确认未交付", "双方确认已交付", "双方协商一致", "核实接单人未履约"), "请选择有效的裁定依据")
         ok(ruling != ("双方确认未交付" if act == "resolve_pay" else "双方确认已交付"), "裁定与交付情况不一致")
+        ok(act == "resolve_refund" or ruling != "核实接单人未履约", "未履约不能放款")
         o.setdefault("case", {"reason": "交接异常"}).update(
             closed=stamp(), basis=ruling, outcome="退款" if act == "resolve_refund" else "放款"
         )
@@ -940,7 +941,7 @@ def mutate(db, d, actor, admin=False):
             "人工",
         )
         if act == "resolve_refund":
-            trust.refund(db, oid)
+            trust.refund(db, oid, peer if ruling == "核实接单人未履约" else None)
             o.update(state="cancelled", reason="裁定退回，已全额退款。")
             event(
                 db,

@@ -200,13 +200,13 @@ function rate(pid, archive = null) {
   let key = "fanda.oss.rating." + (archive || S.order).id + pid,
     c = loadLS(key);
   modal(
-    nameOf(pid) + "的评价",
-    `<div class="fd-fields"><div class="wide">${sel(
+    nameOf(pid) + " 评价 " + nameOf(pid === "P00" ? (archive || S.order).chosen : "P00"),
+    `<p class="fd-desc">双方提交后才公开给彼此并计入信用。每人只能提交一次。</p><div class="cr-vote" id="starRow"></div><div hidden>${sel(
       "星级",
       "stars",
       [5, 4, 3, 2, 1].map((n) => [n, "★".repeat(n) + "　" + n + " 星"]),
       c?.stars || 5,
-    )}</div></div><label class="fd-cell">评价<textarea id="note" maxlength="90" placeholder="只描述这次互助，不要填写私人信息">${esc(c?.note || "")}</textarea></label><div class="fd-actions">${btn("提交评价", "act('rate','" + pid + "',{stars:+$('stars').value,note:$('note').value})", "primary")}</div>`,
+    )}</div><label class="fd-cell">评价<textarea id="note" maxlength="90" placeholder="只描述这次互助，不要填写私人信息">${esc(c?.note || "")}</textarea></label><div class="fd-actions">${btn("提交评价", "act('rate','" + pid + "',{stars:+$('stars').value,note:$('note').value})", "primary")}</div>`,
   );
   if (archive) {
     const send = $("modal").querySelector(".fd-actions button");
@@ -239,7 +239,7 @@ function rate(pid, archive = null) {
   }
   const save = () =>
     saveLS(key, { stars: $("stars").value, note: $("note").value });
-  $("stars").onchange = save;
+  Credit.stars(save);
   $("note").oninput = save;
 }
 function histBox() {
@@ -322,7 +322,7 @@ async function init() {
 function header() {
   if (demoMode()) return duoHeader();
   if (mobileHeader()) return;
-  const nav = Object.entries(titles).filter(([k]) => k !== "credit" && k !== "map");
+  const nav = Object.entries(titles).filter(([k]) => k !== "diary" && k !== "map");
   $("top").innerHTML =
     `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#home"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "武汉大学 · 校园互助"}</small></span></a>
     ${guest ? chip("接单端") : `<nav class="fd-nav">${nav.map(([k, v]) => `<a class="${page === k ? "on" : ""}" href="#${k}">${v}${k === "room" && active(S.order) ? " •" : ""}</a>`).join("")}</nav>`}
@@ -388,6 +388,7 @@ async function render() {
     if (page === "room") return room();
     if (page === "dispatch") return await FD15.mount();
     if (page === "map") return campus();
+    if (page === "credit") return await Credit.mount(true);
     if (page === "escrow") return await loadAccount();
     const o = S.order;
     target.innerHTML =
@@ -395,8 +396,7 @@ async function render() {
       subnav(["personality", "diary", "credit"]) +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
-    if (page === "credit") await TrustUI.mount(el, api, page, S.actor);
-    else await PersonaUI.mount(el, api, page, S.actor);
+    await PersonaUI.mount(el, api, page, S.actor);
   } catch (e) {
     if (n === seq) mountErr(e);
   }
@@ -443,6 +443,7 @@ async function sync() {
       if ($("offline")) $("offline").hidden = true;
       return;
     }
+    if (page === "credit" && newOrder) await Credit.mount(false);
     if (page === "dispatch" && newOrder && location.hash === "#audit") await FD15.live();
     if (newOrder && $("ongoing")) $("ongoing").innerHTML = promptOrder(v.order);
     if (
@@ -786,8 +787,10 @@ function buttons(o) {
     actions = link("查看争议并裁定", "escrow", "primary");
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
-  else if (!guest && term.includes(o.state))
-    actions = link("再发一单", "new", "primary") + link("查看日记", "diary");
+  else if (!guest && o.state === "done")
+    actions = link("查看信用变化", "credit", "primary") + link("再发一单", "new") + link("查看日记", "diary");
+  else if (!guest && term.includes(o.state)) actions = link("再发一单", "new", "primary") + link("查看日记", "diary");
+  if (guest) actions += btn("互评规则", "Credit.showRules()", "sm");
   if (!guest && o.state === "rate") actions += orderEntry();
   return actions ? `<div class="fd-actions actline">${actions}</div>` : "";
 }
@@ -823,6 +826,7 @@ function room() {
    ${card(o.task, o.deal, o.estimate)}
    ${fundLine(o)}
    ${ratings(o)}
+   ${guest ? Credit.receipt(S.myCredit) : ""}
    ${buttons(o)}
    <p class="fd-desc" id="offline" hidden>连接暂时中断，正在恢复…</p>
    <div class="footrow"><small>${!guest && pending ? `已冻结 ${o.task.points} 积分 · 超时全退` : "已保存到本机"}</small><small>${esc(o.id)}</small></div>
@@ -1006,7 +1010,7 @@ function duoBuyer(o) {
   const [title, note] = caption(o);
   return `<div><h2>${esc(title)}</h2><p class="fd-desc">${esc(note)}</p></div>
  <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${fundLine(o)}${ratings(o)}
- ${term.includes(o.state) ? `<div class="fd-actions">${btn("再演示一单", "duoFresh()", "primary")}${link("看日记", "diary", "sm")}</div>` : buttons(o)}`;
+ ${term.includes(o.state) ? `<div class="fd-actions">${o.state === "done" ? link("查看信用变化", "credit", "primary") : ""}${btn("再演示一单", "duoFresh()", "sm")}${link("看日记", "diary", "sm")}</div>` : buttons(o)}`;
 }
 function demoActions() {
   return `<div class="fd-actions duo-choice">${btn(S.order?.state === "rate" ? "在电脑补评上一单" : "用电脑接单", "duoConnect(false)", "primary lg", "duoLocal")}${btn("生成接单码", "duoConnect(true)", "", "duoQR")}</div>`;
@@ -1017,7 +1021,7 @@ function duoReceiver(o) {
  <p class="fd-desc">${o ? "助手会先核对路线、时间和积分，找到顺路同学后再征求本人意愿。" : "先用左侧发单，或用发单手机操作。接单人使用自己的专属邀请。"}</p></div>
  <div class="duo-guide"><p><b>一部手机</b>手机发单，电脑接单</p><p><b>两部手机</b>分别扫发单码和接单码</p><p><b>只用电脑</b>在这里分别操作左右两端</p></div>`;
   if (o.state === "done")
-    return `<h2>${esc(nameOf(o.chosen))} 已完成带餐</h2><p class="fd-desc">已收入 ${o.deal.points} 积分，互评完成。</p><div id="duoMap"></div>`;
+    return `<h2>${esc(nameOf(o.chosen))} 已完成带餐</h2><p class="fd-desc">已收入 ${o.deal.points} 积分，互评完成。</p>${Credit.receipt(demoPeer?.myCredit)}<div id="duoMap"></div>`;
   if (term.includes(o.state)) return "<h2>邀请已结束</h2>";
   const p = demoPeer?.order;
   if (!p) {
@@ -1083,7 +1087,7 @@ async function demoView() {
       : null;
   const auth = demoAuth();
   demoPeer = null;
-  if (auth && auth.oid === o?.id && S.pair?.joined && active(o)) {
+  if (auth && auth.oid === o?.id && S.pair?.joined && (active(o) || o?.state === "done")) {
     try {
       const peer = await api("/api/state", {}, auth.token);
       if (epoch !== demoEpoch || !demoMode()) return;

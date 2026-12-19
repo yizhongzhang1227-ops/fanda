@@ -358,7 +358,10 @@ def _score(records, pid, flags):
 def _mainrows(db):
     return [
         dict(r)
-        for r in db.execute("""SELECT d.oid,d.payer,coalesce(d.payee,d.failed) payee,d.ended AS 'at',d.status='paid' done,a.stars a,b.stars b
+        for r in db.execute("""SELECT d.oid,d.payer,coalesce(d.payee,d.failed) payee,d.ended AS 'at',d.status='paid' done,
+     CASE WHEN b.stars IS NOT NULL THEN a.stars END AS a,
+     CASE WHEN a.stars IS NOT NULL THEN b.stars END AS b,
+     a.stars IS NOT NULL AS submitted
      FROM tr_deal d LEFT JOIN tr_rating a ON d.oid=a.oid AND d.payer=a.who
      LEFT JOIN tr_rating b ON d.oid=b.oid AND d.payee=b.who
      WHERE d.oid LIKE 'FD3-%' AND (d.status='paid' OR (d.status='refunded' AND d.failed IS NOT NULL))""")

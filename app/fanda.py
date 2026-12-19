@@ -230,6 +230,10 @@ def view(db, guest=None, *, requester=False):
         status=C.stages,
         name=C.names[pid],
     )
+    if guest and state["order"] and o["state"] in ("rate", "done", "cancelled"):
+        # 接单端仅收到本人汇总，不返回其他订单、评语或他人的信用。
+        rows = trust._mainrows(db)
+        state["myCredit"] = trust._score(rows, pid, trust.flag(rows))
     if not guest:
         state.update(
             prefs=persona.settings(db, pid),
@@ -264,6 +268,7 @@ REQUESTER_ENDPOINTS = {
     "/api/persona/diary",
     "/api/trust/escrow",
     "/api/settlement",
+    "/api/credit",
     "/api/trust/credit",
     "/api/trust/limits",
     "/api/trust/lab",
@@ -357,6 +362,10 @@ def buyer_portal(path, d, requester=False):
     if path == "/api/state":
         with session(False) as db:
             return view(db, requester=requester)
+    if path == "/api/credit":
+        import credit
+        with session(False) as db:
+            return credit.report(db, buyer, d)
     if path == "/api/settlement":
         import settlement
         with session() as db:
@@ -501,7 +510,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
             return self.send(
-                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "dispatch": 15}
+                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "credit": 14, "dispatch": 15}
             )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
@@ -520,6 +529,8 @@ class Handler(BaseHTTPRequestHandler):
             "mobile.js",
             "whu.css",
             "whu.js",
+            "credit.js",
+            "credit.css",
             "dispatch.js",
             "dispatch.css",
             "settlement.js",
