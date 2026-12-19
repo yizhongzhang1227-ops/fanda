@@ -1,8 +1,17 @@
 {
   "passed": true,
-  "started": "2026-12-19T06:53:14.542Z",
+  "started": "2026-12-19T07:41:35.535Z",
   "offline": true,
   "steps": [
+    {
+      "name": "appearance",
+      "result": {
+        "modes": 4,
+        "print": true,
+        "persistence": true,
+        "draft": true
+      }
+    },
     {
       "name": "owner settings and privacy",
       "result": {
@@ -21,7 +30,7 @@
     {
       "name": "order, permission, settlement, scoring, invitation batches",
       "result": {
-        "oid": "FD3-C75FF62DDD",
+        "oid": "FD3-C43141EED8",
         "declines": 3,
         "batches": 2,
         "paid": 3,
@@ -31,7 +40,7 @@
     {
       "name": "diary replay and anonymous export",
       "result": {
-        "id": "FD3-C75FF62DDD",
+        "id": "FD3-C43141EED8",
         "turns": 7,
         "styles": 3,
         "width": 1080,
@@ -48,14 +57,14 @@
     {
       "name": "dispatch consent and dispute refund",
       "result": {
-        "oid": "FD3-58DB7E3DA1",
+        "oid": "FD3-AB3AAB2D82",
         "refund": 5
       }
     },
     {
       "name": "isolated paired requester and helper sessions",
       "result": {
-        "id": "FD3-DCA5731213",
+        "id": "FD3-6E27DA906B",
         "approvalOnce": true,
         "draftRecovery": true
       }
@@ -412,5 +421,5 @@
     }
   ],
   "errors": [],
-  "finished": "2026-12-19T06:53:54.508Z"
+  "finished": "2026-12-19T07:42:13.232Z"
 }

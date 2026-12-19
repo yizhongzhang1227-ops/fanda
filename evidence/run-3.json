@@ -1,0 +1,425 @@
+{
+  "passed": true,
+  "started": "2026-12-19T07:41:38.058Z",
+  "offline": true,
+  "steps": [
+    {
+      "name": "appearance",
+      "result": {
+        "modes": 4,
+        "print": true,
+        "persistence": true,
+        "draft": true
+      }
+    },
+    {
+      "name": "owner settings and privacy",
+      "result": {
+        "style": "活泼",
+        "fixedDenials": 15
+      }
+    },
+    {
+      "name": "simulated dispatch",
+      "result": {
+        "normal": 10,
+        "shortDeadline": 9,
+        "actualOrders": 0
+      }
+    },
+    {
+      "name": "order, permission, settlement, scoring, invitation batches",
+      "result": {
+        "oid": "FD3-C167DD5319",
+        "declines": 3,
+        "batches": 2,
+        "paid": 3,
+        "credit": 73
+      }
+    },
+    {
+      "name": "diary replay and anonymous export",
+      "result": {
+        "id": "FD3-C167DD5319",
+        "turns": 7,
+        "styles": 3,
+        "width": 1080,
+        "height": 1440
+      }
+    },
+    {
+      "name": "responsive layouts",
+      "result": {
+        "checks": 65,
+        "issues": 0
+      }
+    },
+    {
+      "name": "dispatch consent and dispute refund",
+      "result": {
+        "oid": "FD3-C4ABB3171A",
+        "refund": 5
+      }
+    },
+    {
+      "name": "isolated paired requester and helper sessions",
+      "result": {
+        "id": "FD3-48443D2641",
+        "approvalOnce": true,
+        "draftRecovery": true
+      }
+    },
+    {
+      "name": "overview and per-order reconciliation",
+      "result": {
+        "checks": 6
+      }
+    },
+    {
+      "name": "server restart",
+      "result": {
+        "orderCount": 3,
+        "held": 0
+      }
+    }
+  ],
+  "widths": [
+    {
+      "tab": "home",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "room",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "map",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "dispatch",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "ten",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "audit",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "credit",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "privacy",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "diary",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "escrow",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "personality",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "demo",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "overview",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "tab": "home",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "room",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "map",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "dispatch",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "ten",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "audit",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "credit",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "privacy",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "diary",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "escrow",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "personality",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "demo",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "overview",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "home",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "room",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "map",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "dispatch",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "ten",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "audit",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "credit",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "privacy",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "diary",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "escrow",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "personality",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "demo",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "overview",
+      "width": 768,
+      "scrollWidth": 768
+    },
+    {
+      "tab": "home",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "room",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "map",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "dispatch",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "ten",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "audit",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "credit",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "privacy",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "diary",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "escrow",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "personality",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "demo",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "overview",
+      "width": 1024,
+      "scrollWidth": 1024
+    },
+    {
+      "tab": "home",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "room",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "map",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "dispatch",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "ten",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "audit",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "credit",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "privacy",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "diary",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "escrow",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "personality",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "demo",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "overview",
+      "width": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "tab": "helper",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "tab": "owner-diary",
+      "width": 390,
+      "scrollWidth": 390
+    }
+  ],
+  "errors": [],
+  "finished": "2026-12-19T07:42:17.125Z"
+}

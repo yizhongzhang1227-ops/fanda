@@ -1,4 +1,4 @@
-# Fanda 1.0.0 · Local campus assistance
+# Fanda 1.0.1 · Local campus assistance
 
 [Chinese guide](README.md) · [Protocol](docs/protocol.md) · [Architecture](docs/architecture.md) · [Recovery](docs/ops.md)
 
