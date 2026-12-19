@@ -7,14 +7,14 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>饭搭 · 武汉大学校园互助</title>
-    <link rel="icon" href="/logo.svg" />
-    <link rel="stylesheet" href="/app.css" />
-    <link rel="stylesheet" href="/whu.css" />
-    <link rel="stylesheet" href="/persona.css" />
-    <link rel="stylesheet" href="/trust.css" />
+    <link rel="icon" href="./logo.svg" />
+    <link rel="stylesheet" href="./app.css" />
+    <link rel="stylesheet" href="./whu.css" />
+    <link rel="stylesheet" href="./persona.css" />
+    <link rel="stylesheet" href="./trust.css" />
     <meta name="theme-color" content="#125d42" />
-    <link rel="stylesheet" href="/mobile.css" />
-    <link rel="stylesheet" href="/personal.css" />
+    <link rel="stylesheet" href="./mobile.css" />
+    <link rel="stylesheet" href="./personal.css" />
   </head>
   <body>
     <header class="fd-top" id="top"></header>
@@ -30,11 +30,39 @@
     <nav id="dock" hidden aria-label="手机导航"></nav>
     <dialog id="modal" class="fd-modal"></dialog>
     <div id="toast" role="status" hidden></div>
-    <script src="/assets/qr.js"></script>
-    <script src="/whu.js"></script>
-    <script src="/persona.js"></script>
-    <script src="/trust.js"></script>
-    <script src="/mobile.js"></script>
-    <script src="/app.js"></script>
+    <script src="./assets/qr.js"></script>
+    <script src="./whu.js"></script>
+    <script src="./persona.js"></script>
+    <script src="./trust.js"></script>
+    <script src="./mobile.js"></script>
+    <script>
+      if (location.protocol === "file:") {
+        // Local files cannot make authenticated same-origin API requests.
+        const url = "http://127.0.0.1:18215/index.html#demo";
+        const target = document.getElementById("page");
+        target.innerHTML = `<section class="fd-core fd-card fd-slim">
+          <div class="fd-brand"><img src="./logo.svg" alt="">饭搭 · 双端演示</div>
+          <h2 style="margin-top:24px" id="localStatus">正在连接本机演示服务…</h2>
+          <p class="fd-desc">如果没有自动打开，请在饭搭文件夹里双击「启动饭搭.command」，等服务启动后点击下方按钮。</p>
+          <div class="fd-actions">
+            <a class="fd-link primary" href="${url}">进入双端演示</a>
+            <a class="fd-link" href="../饭搭-接单与发单实机图解.html">离线查看七步图解</a>
+          </div></section>`;
+        const probe = new Image();
+        const timeout = setTimeout(showHelp, 2400);
+        function showHelp() {
+          clearTimeout(timeout);
+          probe.onload = null;
+          document.getElementById("localStatus").textContent = "请先在这台电脑上启动饭搭";
+        }
+        probe.onload = () => { clearTimeout(timeout); location.replace(url); };
+        probe.onerror = showHelp;
+        probe.src = "http://127.0.0.1:18215/logo.svg";
+      } else {
+        const boot = document.createElement("script");
+        boot.src = "/app.js";
+        document.body.appendChild(boot);
+      }
+    </script>
   </body>
 </html>
