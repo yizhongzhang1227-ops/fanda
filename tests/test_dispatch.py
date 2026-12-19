@@ -146,3 +146,47 @@ class Dispatch(unittest.TestCase):
             with self.assertRaises(ValueError):
                 app.portal('/api/publish', body, '', False)
         self.assertFalse(self.api('live')['items'])
+
+    def test_ten_end_to_end_with_paired_roles(self):
+        from test_mobile import host, join, run_locally
+        from test_repeat import act
+        examples = self.api('examples')['cases']
+        with patch.object(app, 'kick', side_effect=run_locally), patch.object(app, 'pair', {}):
+            for i, case in enumerate(examples):
+                # Intentionally vary actual actions. The response model is not used here.
+                data = dict(case=dict(case, points=min(6, case['points'])),
+                            request='trial-'+str(i), payOK=True, meetOK=True, placeOK=True)
+                o = host('publish', data)['order']
+                self.assertEqual(o['id'], host('publish', data)['order']['id'])
+                for j in range(4 if i in (0,4) else 1):
+                    token = join("peer")
+                    def peer(path="state", body=None):
+                        return app.portal("/api/"+path, body or {}, token, False)
+                    if i in (0,4) and j < 3:
+                        act(peer, 'pass')
+                        continue
+                    act(peer, 'propose')
+                    act(host, 'lock')
+                    act(peer, 'deliver')
+                    self.assertEqual(act(host, 'pay')['order']['state'], 'rate')
+            live = self.api('live')
+            self.assertEqual((10,12,1.2,3), (live['success'],live['rounds'],live['mean'],live['maxGroup']))
+            self.assertTrue(live['passed'])
+            self.assertFalse(host('settlement')['issues'])
+            for record in live['items']:
+                with C.session(False) as db:
+                    o = C.last(db, record['oid'])
+                    sent = [e['to'] for e in o['messages'] if e['type']=='INVITE']
+                    self.assertEqual(sent, [p['id'] for g in record['groups'] for p in g['people']])
+                    self.assertEqual(len(set(sent)), len(sent))
+
+    def test_each_factor_affects_score(self):
+        with C.session(False) as db:
+            t = self.api('examples')['cases'][0]
+            p = C.person(db,'P01')
+            v = C.whu.evaluate(p,t)
+            for key,diff in [('credit',dict(credit=30)), ('willing',dict(willing=20)),
+                             ('distance',dict(start='gui')), ('time',dict(freeEnd=725))]:
+                alt = C.whu.evaluate(dict(p, **diff), t)
+                self.assertTrue(alt['eligible'])
+                self.assertLess(alt['scores'][key], v['scores'][key])
