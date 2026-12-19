@@ -8,17 +8,17 @@ Fanda is a local campus meal pickup demo. A request such as “帮我带一份�
 
 ![Requester and helper views in the same local demo](docs/dual-demo.png)
 
-Run `python3 -B app/fanda.py --open` with Python 3.9+ and open [the desktop dashboard](http://127.0.0.1:18215/). The UI is in Chinese. Keep the server running. The default build works offline.
+Run `python3 -B app/fanda.py --open` with Python 3.9+ and open [the desktop dashboard](http://127.0.0.1:18313/). The UI is in Chinese. Keep the server running. The default build works offline.
 
 1. Save preferences in 我的助手, including pickup, public meeting point, taste, latest arrival, virtual point ceiling and priority.
-2. Open [the desktop demo](http://127.0.0.1:18215/index.html#demo). Pair the requester phone and select 带饭 → ＋ 新开订单 on the phone. Enter the meal. Review the generated summary and authorize sharing public stops, requesting a meeting and holding the maximum virtual points.
+2. Open [the desktop demo](http://127.0.0.1:18313/index.html#demo). Pair the requester phone and select 带饭 → ＋ 新开订单 on the phone. Enter the meal. Review the generated summary and authorize sharing public stops, requesting a meeting and holding the maximum virtual points.
 3. When the invitation arrives, click 用电脑接单 on the right side of the desktop demo, or use a separate QR code for the helper. The helper may accept or decline. A decline or a missed invitation triggers automatic rematching. Each invitation has a separate helper identity.
 4. The requester confirms the single arrangement. The helper reports delivery, then the requester confirms receipt to release the agreed points. The unused balance is refunded. Both participants can review one another. Once the requester confirms receipt, they can start a new order without waiting for both reviews. A dispute pauses settlement.
 5. To use the requester view on your phone, use 手机发单. The two roles require different one-time codes. Use a trusted local network only. The LAN port uses HTTP and opens on demand. Pairing expires after 30 minutes and is reset on restart.
 
 The demo uses fictitious participants, virtual points and an illustrative Wuhan University walking graph. It has no campus affiliation or live tracking. The custom message format coordinates agents inside one local service.
 
-The default port is 18215. FD3_PORT and FD3_DATA override the port and data directory. Persistent records use the FandaPersonal directory under Application Support on macOS, Local AppData on Windows, or fanda-personal under the XDG data home on Linux.
+The default port is 18313. FD3_PORT and FD3_DATA override the port and data directory. Persistent records use the FandaPersonal/escrow13 directory under Application Support on macOS, Local AppData on Windows, or fanda-personal under the XDG data home on Linux.
 
 Optionally set FANDA_API_URL, FANDA_MODEL and the provider’s FANDA_API_KEY in the server environment, restart and opt in under 我的助手. The model receives structured time and point proposals. Local constraints apply even when a model is enabled. A failed model response falls back to local processing. Never publish credentials or local databases.
 

@@ -17,6 +17,11 @@ def statement(db, actor):
             issues.append("第 %d 行余额不符" % row["id"])
     if (available, frozen) != (account["avail"], account["locked"]):
         issues.append("账户余额与流水不符")
+    milestones = {
+        "PUBLISH": "发起委托", "PROPOSED": "同意接单", "LOCK": "确认交接",
+        "DROPOFF": "报告送达", "RECEIPT": "确认收餐", "DISPUTE": "申请复核",
+        "RULING": "人工裁定", "SETTLED": "完成结算", "CANCEL": "关闭订单",
+    }
     total_held = 0
     for order in orders:
         oid = order["oid"]
@@ -45,10 +50,17 @@ def statement(db, actor):
         order["ok"] = bool(order["ok"] and valid)
         if not order["ok"]:
             issues.append(oid + " 订单与流水不符")
+        order["steps"] = [
+            {"at": trust._str(m["ts"] / 1000), "step": milestones[m["type"]]}
+            for m in data.get("messages", []) if m.get("type") in milestones
+        ]
+        case = data.get("case")
+        if not case and status == "dispute":
+            case = {"reason": "历史订单待核实"}
         order.update(item=task.get("item", "历史订单"), stage=state, held=held,
                      returned=order["cap"] - held - order["paid"],
                      agreed=deal.get("points") if state not in ("talk","options") else None,
-                     case=data.get("case"), reason=data.get("reason"), expires=data.get("expires"))
+                     case=case, reason=data.get("reason"), expires=data.get("expires"))
     if total_held != account["locked"]:
         issues.append("未结订单与冻结余额不符")
     if source:

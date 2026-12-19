@@ -47,6 +47,7 @@ class SettlementTest(unittest.TestCase):
             act(host, "pay", o)
         C.setup()
         row = self.check("paid")
+        self.assertEqual([s["step"] for s in row["steps"]][-3:], ["报告送达","确认收餐","完成结算"])
         self.assertEqual(row["paid"], o["deal"]["points"])
         self.assertIsNone(row["events"][-1]["after_a"])
         with C.session() as db:
