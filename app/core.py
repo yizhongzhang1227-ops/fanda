@@ -349,7 +349,8 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
         voice = t["style"] if src == buyer else (participant(o, src) or {}).get("style")
         if voice in journal.STYLES:
             rec["voice"] = voice
-            rec["data"] = {**data, "say": journal.speak(typ, voice, data.get("choice"))}
+            word = journal.followup(o["messages"], dst, data, roundNo) if typ == "COUNTER" else typ
+            rec["data"] = {**data, "say": journal.speak(word, voice, data.get("choice"))}
     o["messages"].append(rec)
     diary = {
         "PUBLISH": "posted",

@@ -26,7 +26,8 @@
         "partner": 1,
         "points": 3,
         "when": "11:53",
-        "turn": 1
+        "turn": 1,
+        "phrasing": "COUNTER"
       },
       {
         "no": 11,
@@ -46,7 +47,8 @@
         "partner": 1,
         "points": 3,
         "when": "11:53",
-        "turn": 2
+        "turn": 2,
+        "phrasing": "repeat"
       },
       {
         "no": 13,
@@ -123,7 +125,8 @@
         "partner": 1,
         "points": 1,
         "when": "12:09",
-        "turn": 1
+        "turn": 1,
+        "phrasing": "COUNTER"
       },
       {
         "no": 11,
@@ -157,7 +160,8 @@
         "partner": 2,
         "points": 3,
         "when": "12:09",
-        "turn": 1
+        "turn": 1,
+        "phrasing": "COUNTER"
       },
       {
         "no": 15,
@@ -177,7 +181,8 @@
         "partner": 2,
         "points": 3,
         "when": "12:09",
-        "turn": 2
+        "turn": 2,
+        "phrasing": "repeat"
       },
       {
         "no": 17,
@@ -254,7 +259,8 @@
         "partner": 1,
         "points": 1,
         "when": "12:13",
-        "turn": 1
+        "turn": 1,
+        "phrasing": "COUNTER"
       },
       {
         "no": 11,
