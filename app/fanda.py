@@ -30,7 +30,7 @@ from core import (
 )
 
 ThreadingHTTPServer.request_queue_size = 96
-PORT = int(os.environ.get("FD3_PORT", "18313"))
+PORT = int(os.environ.get("FD3_PORT", "18314"))
 if not 1024 <= PORT <= 65534:
     raise SystemExit("FD3_PORT 必须在 1024 至 65534 之间。")
 HOST = "127.0.0.1:" + str(PORT)
@@ -263,6 +263,7 @@ REQUESTER_ENDPOINTS = {
     "/api/persona/diary",
     "/api/trust/escrow",
     "/api/settlement",
+    "/api/credit",
     "/api/trust/credit",
     "/api/trust/limits",
     "/api/trust/lab",
@@ -351,6 +352,10 @@ def buyer_portal(path, d, requester=False):
     if path == "/api/state":
         with session(False) as db:
             return view(db, requester=requester)
+    if path == "/api/credit":
+        import credit
+        with session(False) as db:
+            return credit.report(db, buyer, d)
     if path == "/api/settlement":
         import settlement
         with session() as db:
@@ -491,7 +496,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
             return self.send(
-                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13}
+                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "credit": 14}
             )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
@@ -510,6 +515,8 @@ class Handler(BaseHTTPRequestHandler):
             "mobile.js",
             "whu.css",
             "whu.js",
+            "credit.js",
+            "credit.css",
             "settlement.js",
             "settlement.css",
             "trust.css",
@@ -572,21 +579,21 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(ORIGIN + "/api/status", timeout=2) as r:
-                if json.load(r).get("settlement") != 13:
+                if json.load(r).get("credit") != 14:
                     raise ValueError()
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")
         if "--open" in sys.argv:
-            webbrowser.open(ORIGIN + "/#demo")
+            webbrowser.open(ORIGIN + "/#credit")
         return
     C.setup()
     with session(False) as db:
         kick(C.last(db) or {})
     for f in [sweeper, C.clockwork]:
         threading.Thread(target=f, daemon=True).start()
-    print("饭搭 · 积分担保版　" + ORIGIN, flush=True)
+    print("饭搭 · 互评与信用版　" + ORIGIN, flush=True)
     if "--open" in sys.argv:
-        threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#demo"]).start()
+        threading.Timer(0.4, webbrowser.open, args=[ORIGIN + "/#credit"]).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

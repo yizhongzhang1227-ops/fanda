@@ -44,10 +44,11 @@ function casePicker(k) {
     ? ["未收到餐品", "餐品不符", "交接异常", "送达待核实"]
     : [
         k === "resolve_pay" ? "双方确认已交付" : "双方确认未交付",
+        ...(k === "resolve_refund" ? ["核实接单人未履约"] : []),
         "双方协商一致",
         "人工核实",
       ];
-  return `<label class="ft-select">${dispute ? "争议原因" : "裁定依据"}<select id="caseValue" required><option value="">请选择</option>${options.map((x) => `<option>${x}</option>`).join("")}</select></label>`;
+  return `<label class="ft-select">${dispute ? "争议原因" : "裁定依据"}<select id="caseValue" required><option value="">请选择</option>${options.map((x) => `<option value="${x}">${x === "核实接单人未履约" ? x + "（影响其履约率）" : x}</option>`).join("")}</select></label>`;
 }
 function submitCase(kind, oid, rev, peer = false) {
   if (S.order?.id !== oid || S.order.rev !== rev)
