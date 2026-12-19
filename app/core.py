@@ -40,7 +40,7 @@ def data_home():
     )
 
 
-HOME = data_home() if os.environ.get("FD3_DATA") else data_home() / "escrow13"
+HOME = data_home() if os.environ.get("FD3_DATA") else data_home() / "dispatch15"
 HOME.mkdir(parents=True, exist_ok=True, mode=0o700)
 DB = HOME / "campus.sqlite3"
 buyer = "P00"
@@ -519,38 +519,66 @@ def task(db, d):
     )
 
 
-def rank(db, t, omit=()):
+GROUP_LIMIT = 3
+
+
+def rank(db, t, omit=(), excluded=None, roster=None):
+    """Only the operator can inspect explanations. Never expose a peer's trip."""
     rows = []
     blocked = persona.settings(db, buyer)["blocked"]
-    for p in people(db):
-        if p["id"] in omit:
+    seen = set(omit) | {buyer}
+    for p in people(db) if roster is None else roster:
+        pid = p["id"]
+        if pid in seen:
             continue
-        if not guard(db, p["id"], buyer, t["item"])["ok"]:
-            continue
-        if p["id"] in blocked:
-            continue
-        v = whu.evaluate(p, t)
-        if (
-            v["eligible"]
-            and p["freeEnd"] > v["eta"]
-            and max(p["freeStart"], v["eta"]) <= t["deadline"]
-            and p["minPoints"] <= t["points"]
-        ):
-            rows.append({**p, **v})
+        seen.add(pid)
+        gate = guard(db, pid, buyer, t["item"])
+        if pid in blocked or not gate["ok"]:
+            why = "邀请频率受限" if gate.get("code") == "rate" else "授权或消息限制"
+        else:
+            v = whu.evaluate(p, t)
+            if v["eligible"]:
+                rows.append({**p, **v})
+                continue
+            why = v["reason"]
+        if excluded is not None:
+            excluded.append(dict(name=p["name"], reason=why))
     rows.sort(key=lambda p: bargain.priority(t, p))
     return rows
+
+
+def shortlist(rows, allowed=lambda p: True):
+    selected = []
+    seen = set()
+    for p in rows:
+        if p["id"] not in seen and allowed(p):
+            selected.append(p)
+            seen.add(p["id"])
+        if len(selected) >= GROUP_LIMIT:
+            break
+    return selected
+
+
+def explain(p):
+    return {k: p[k] for k in (
+        "id", "name", "score", "scores", "reason", "eta", "slack",
+        "pickupMinutes", "detour", "willing", "credit",
+    )}
 
 
 def prepare(db, o, rows=None):
     t = o["task"]
     if rows is None:
         rows = rank(db, t, o["asked"])
-    out = []
-    for p in rows:
-        if guard(db, p["id"], buyer, t["item"], True)["ok"]:
-            out.append(p)
-        if len(out) == 3:
-            break
+    out = shortlist(rows, lambda p: p["id"] not in o["asked"] and
+                    guard(db, p["id"], buyer, t["item"], True)["ok"])
+    if not out:
+        cancel(db, o, "没有其他合适的顺路同学，冻结积分已全额退回。")
+        return
+    o.setdefault("dispatch", []).append({
+        "batch": o["batch"] + 1, "eligible": len(rows),
+        "people": [explain(p) for p in out], "time": stamp(),
+    })
     o.update(
         pool=out,
         count=len(rows),
@@ -575,9 +603,6 @@ def prepare(db, o, rows=None):
         },
         "本机预筛",
     )
-    if not out:
-        cancel(db, o, "本轮没有人能接下委托，冻结积分已全额退回。")
-        return
     for p in out:
         o["asked"].append(p["id"])
         event(

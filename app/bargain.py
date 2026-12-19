@@ -73,14 +73,14 @@ def preference(t, at, price):
 
 
 def priority(t, p, offer=None):
-    """初筛按最佳可能值排序，最终选择以助手的实际可行报价为准。"""
+    """先按四项适配分排序。同分时按主人偏好、绕行及编号决胜。"""
     at = low_time(t, p)
     price = p["minPoints"]
     if offer is not None:
         at, price = minutes(offer["when"]), offer["points"]
     elif t["pref"] == "按时送达":
         at = min(high_time(t, p), max(at, t["target"]))
-    return (*preference(t, at, price), -p["score"], p["detour"], p["id"])
+    return (-p["score"], *preference(t, at, price), p["detour"], p["id"])
 
 
 def quote_rules(t, p):
@@ -206,7 +206,7 @@ def run(t, persons, emit, live, cached=None):
         "SHORTLIST",
         "P00",
         peer,
-        {**current, "say": "按本单偏好优先核对这份方案。"},
+        {**current, "say": "先按四项匹配分排序，同分时优先考虑本单偏好。"},
         "本机排序",
         0,
     )
