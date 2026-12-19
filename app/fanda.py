@@ -606,7 +606,7 @@ class Handler(BaseHTTPRequestHandler):
                     "dispatch": 15,
                     "boundary": 12,
                     "diary": 16,
-                    "suite": "1.0.0",
+                    "suite": "1.0.1",
                 }
             )
         if self.path == "/" and self.ph:
@@ -702,7 +702,7 @@ def main():
     except OSError:
         try:
             with urllib.request.urlopen(ORIGIN + "/api/status", timeout=2) as r:
-                if json.load(r).get("suite") != "1.0.0":
+                if json.load(r).get("suite") != "1.0.1":
                     raise ValueError()
         except Exception:
             sys.exit("端口已被其他服务占用，请指定 FD3_PORT。")

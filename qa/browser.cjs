@@ -152,6 +152,8 @@ const api = (p, endpoint, d = {}) =>
     },
     [endpoint, d],
   );
+let camera = 0;
+const tapes = [];
 async function page(mobile = false) {
   const p = await browser.newPage(
     mobile
@@ -160,9 +162,15 @@ async function page(mobile = false) {
           hasTouch: true,
           isMobile: true,
         }
-      : { viewport: { width: 1440, height: 1040 } },
+      : {
+          viewport: { width: 1440, height: 1040 },
+          ...(process.env.QA_VIDEO === "1"
+            ? { recordVideo: { dir: run, size: { width: 1440, height: 1040 } } }
+            : {}),
+        },
   );
-  p.setDefaultTimeout(8000);
+  if (p.video()) tapes.push([p, p.video(), ++camera]);
+  p.setDefaultTimeout(12500);
   p.on("pageerror", (e) => report.errors.push(String(e)));
   await p.route("**/*", (route) => {
     const u = new URL(route.request().url());
@@ -205,10 +213,15 @@ async function consent(p, meal) {
 async function appearance(p) {
   await go(p, "overview", ".ws-pitch");
   const picker = p.getByRole("combobox", { name: "外观" });
-  const palette = () => p.evaluate(() => document.documentElement.dataset.appearance);
-  const background = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const palette = () =>
+    p.evaluate(() => document.documentElement.dataset.appearance);
+  const background = () =>
+    p.evaluate(() => getComputedStyle(document.body).backgroundColor);
   assert.deepEqual(await picker.locator("option").allTextContents(), [
-    "跟随系统", "浅色（白）", "深色（黑）", "原生风格",
+    "跟随系统",
+    "浅色（白）",
+    "深色（黑）",
+    "原生风格",
   ]);
   assert.equal(await picker.inputValue(), "native");
   const original = await background();
@@ -218,7 +231,10 @@ async function appearance(p) {
   assert.equal(await palette(), "dark");
   const dark = await background();
   await p.emulateMedia({ colorScheme: "light" });
-  await until(async () => (await palette()) === "light", "system light not applied");
+  await until(
+    async () => (await palette()) === "light",
+    "system light not applied",
+  );
   assert.notEqual(await background(), dark);
   await picker.selectOption("dark");
   await fresh(p, ".ws-pitch");
@@ -714,6 +730,17 @@ async function restart(p, id) {
     report.failure = { stage, error: e.message };
     process.exitCode = 1;
   } finally {
+    for (const [page, tape, i] of tapes) {
+      if (!page.isClosed())
+        await page
+          .context()
+          .close()
+          .catch(() => {});
+      await tape.saveAs(path.join(run, "capture-" + i + ".webm")).catch(() => {
+        report.passed = false;
+        process.exitCode = 1;
+      });
+    }
     if (browser) await browser.close();
     await stop();
     report.finished = new Date().toISOString();

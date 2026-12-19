@@ -23,3 +23,20 @@ node qa/browser.cjs
 6. 结果见 `result.json` 的 `passed`、`steps` 和 `widths`。截图位于 `screens/`。若失败，查看当前步骤和同目录的 `FAIL.png`。脚本通过时退出码为 0。
 
 移动端检查采用 Chromium 触控模拟和本机回环配对，未验证实体手机、外部模型、真实局域网或系统分享面板。宽度检查只判断页面横向滚动，图文可读性仍需查看截图。
+
+## 1.0.1 分项脚本
+
+- [授权、套话与真实过期](README-12.md)
+- [担保和互评](judge1314/README.md)
+- [随机派单、口语正反例](README-judge15.md)
+- 使用系统 Chrome，运行以下三轮性格与日记检查。每轮独立启动，输出含临时库，仅供本机查看。若使用全量脚本录像，可设置 QA_VIDEO=1。只截取浏览器页面内容，不采集桌面或麦克风。
+
+```sh
+mkdir -p reports/diary
+for i in 1 2 3
+do
+  node qa/judge-diary.cjs "$i" 21bf7ca72e6c reports/diary
+done
+```
+
+局域网专项另需配有 Pillow 和 zxing-cpp 3.0 以上版本的 Python，由 PYQA 指定。仅在可信网络打开测试端口，明确设置 QA_LAN=1 后运行 `node qa/lan.cjs 1`，第二、三轮分别把 1 换成 2、3。测试通过本机浏览器读取 QR 图码，模拟两个配对会话，不是摄像头测试。不要分发 reports 下的临时数据。

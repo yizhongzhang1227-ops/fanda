@@ -162,7 +162,7 @@ def service(port):
     if (
         not isinstance(status, dict)
         or status.get("app") != "fanda-personal"
-        or status.get("suite") != "1.0.0"
+        or status.get("suite") != "1.0.1"
         or any(status.get(k) != v for k, v in FEATURES.items())
     ):
         raise Problem("当前端口的服务未标明全部六个模块。")
