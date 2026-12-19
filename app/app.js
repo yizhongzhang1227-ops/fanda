@@ -384,7 +384,7 @@ async function render() {
     if (page === "home") return home();
     if (page === "room") return room();
     if (page === "map") return campus();
-    if (page === "credit") return await Credit.mount();
+    if (page === "credit") return await Credit.mount(true);
     if (page === "escrow") return await loadAccount();
     const o = S.order;
     target.innerHTML =
@@ -439,7 +439,7 @@ async function sync() {
       if ($("offline")) $("offline").hidden = true;
       return;
     }
-    if (page === "credit" && newOrder) await Credit.mount();
+    if (page === "credit" && newOrder) await Credit.mount(false);
     if (newOrder && $("ongoing")) $("ongoing").innerHTML = promptOrder(v.order);
     if (
       page === "escrow" &&
@@ -782,8 +782,10 @@ function buttons(o) {
     actions = link("查看争议并裁定", "escrow", "primary");
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
-  else if (!guest && term.includes(o.state))
+  else if (!guest && o.state === "done")
     actions = link("查看信用变化", "credit", "primary") + link("再发一单", "new") + link("查看日记", "diary");
+  else if (!guest && term.includes(o.state)) actions = link("再发一单", "new", "primary") + link("查看日记", "diary");
+  if (guest) actions += btn("互评规则", "Credit.showRules()", "sm");
   if (!guest && o.state === "rate") actions += orderEntry();
   return actions ? `<div class="fd-actions actline">${actions}</div>` : "";
 }
@@ -819,6 +821,7 @@ function room() {
    ${card(o.task, o.deal, o.estimate)}
    ${fundLine(o)}
    ${ratings(o)}
+   ${guest ? Credit.receipt(S.myCredit) : ""}
    ${buttons(o)}
    <p class="fd-desc" id="offline" hidden>连接暂时中断，正在恢复…</p>
    <div class="footrow"><small>${!guest && pending ? `已冻结 ${o.task.points} 积分 · 超时全退` : "已保存到本机"}</small><small>${esc(o.id)}</small></div>
@@ -1013,7 +1016,7 @@ function duoReceiver(o) {
  <p class="fd-desc">${o ? "助手会先核对路线、时间和积分，找到顺路同学后再征求本人意愿。" : "先用左侧发单，或用发单手机操作。接单人使用自己的专属邀请。"}</p></div>
  <div class="duo-guide"><p><b>一部手机</b>手机发单，电脑接单</p><p><b>两部手机</b>分别扫发单码和接单码</p><p><b>只用电脑</b>在这里分别操作左右两端</p></div>`;
   if (o.state === "done")
-    return `<h2>${esc(nameOf(o.chosen))} 已完成带餐</h2><p class="fd-desc">已收入 ${o.deal.points} 积分，互评完成。</p><div id="duoMap"></div>`;
+    return `<h2>${esc(nameOf(o.chosen))} 已完成带餐</h2><p class="fd-desc">已收入 ${o.deal.points} 积分，互评完成。</p>${Credit.receipt(demoPeer?.myCredit)}<div id="duoMap"></div>`;
   if (term.includes(o.state)) return "<h2>邀请已结束</h2>";
   const p = demoPeer?.order;
   if (!p) {
@@ -1079,7 +1082,7 @@ async function demoView() {
       : null;
   const auth = demoAuth();
   demoPeer = null;
-  if (auth && auth.oid === o?.id && S.pair?.joined && active(o)) {
+  if (auth && auth.oid === o?.id && S.pair?.joined && (active(o) || o?.state === "done")) {
     try {
       const peer = await api("/api/state", {}, auth.token);
       if (epoch !== demoEpoch || !demoMode()) return;

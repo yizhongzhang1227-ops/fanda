@@ -97,3 +97,20 @@ class TestCredit(unittest.TestCase):
         for i in range(5):
             rows.append(dict(oid=str(i+3),at=700000+i,payer="0",payee="1",a=5,b=5,done=1))
         self.assertFalse(any("rush" in v for v in trust.flag(rows).values()))
+
+    def test_helper_private_receipt_and_match_weight(self):
+        pid = self.start()
+        act(host, "pay")
+        act(host, "rate", stars=5)
+        self.assertEqual(self.peer()["myCredit"]["count"], 0)
+        act(self.peer, "rate", stars=4)
+        self.assertNotIn("myCredit", host())
+        summary = self.peer()["myCredit"]
+        self.assertEqual((summary["score"], summary["count"]), (100, 1))
+        self.assertNotIn("history", summary)
+        with C.session() as db:
+            person = C.person(db, pid)
+            self.assertEqual(person["credit"], 100)
+            task = C.last(db)["task"]
+            self.assertEqual(C.whu.evaluate(person, task)["score"] -
+                             C.whu.evaluate(dict(person, credit=0), task)["score"], 20)

@@ -229,6 +229,10 @@ def view(db, guest=None, *, requester=False):
         status=C.stages,
         name=C.names[pid],
     )
+    if guest and state["order"] and o["state"] in ("rate", "done", "cancelled"):
+        # 接单端仅收到本人汇总，不返回其他订单、评语或他人的信用。
+        rows = trust._mainrows(db)
+        state["myCredit"] = trust._score(rows, pid, trust.flag(rows))
     if not guest:
         state.update(
             prefs=persona.settings(db, pid),
