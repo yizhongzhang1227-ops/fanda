@@ -112,6 +112,19 @@ def order_report(o):
             ]
         )
     view = table(["序号", "事件", "消息方向", "交接时间", "积分"], rows)
+    rounds = []
+    seen = set()
+    for batch in o.get("dispatch", []):
+        num = batch["batch"]
+        recipients = [e["to"] for e in events if e["type"] == "INVITE" and e["batch"] == num]
+        unique = len(set(recipients)) == len(recipients) and seen.isdisjoint(recipients)
+        aligned = recipients == [p["id"] for p in batch["people"]]
+        seen.update(recipients)
+        rounds.append([num, " · ".join(recipients), len(recipients),
+                       sum(e["type"] == "DECLINE" and e["batch"] == num for e in events),
+                       next((e["from"] for e in events if e["batch"] == num and e["type"] == "PROPOSED"), "—"),
+                       "一致" if unique and aligned and 0 < len(recipients) <= 3 else "请复核"])
+    audit = table(["轮次", "邀请事件中的对象", "人数", "婉拒", "接单", "去重、人数与快照"], rounds)
     fields = ["id", "state", "rev", "chosen", "batch", "deal"]
     raw = json.dumps(
         {"order": {k: o.get(k) for k in fields}}, ensure_ascii=False, indent=2
@@ -122,7 +135,7 @@ def order_report(o):
         ("回谈次数", sum(m["type"] == "COUNTER" for m in events)),
         ("消息总数", len(events)),
     ]
-    body = f"""<div class="cols"><section><h2>本机事件摘要 <span>最近 {len(rows)} 条关键事件</span></h2>{view}</section>
+    body = f"""<section><h2>逐轮核对邀请 <i>INVITE · DECLINE · PROPOSED</i></h2>{audit}</section><div class="cols"><section><h2>本机事件摘要 <span>最近 {len(rows)} 条关键事件</span></h2>{view}</section>
     <section><h2>订单存档节选 <i>SQLite · fd_orders</i></h2>
     <pre>{escape(raw)}</pre><p>本页从指定的本机演示库只读生成，仅供开发者核对。</p>
     <p>用户接口不下发助手协商过程。这里列出的内部字段和事件仅来自本机存档。</p></section></div>"""

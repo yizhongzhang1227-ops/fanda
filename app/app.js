@@ -369,7 +369,7 @@ async function render() {
     labOpen = false;
     page = guest
       ? "room"
-      : location.hash.slice(1) || (active(v.order) ? "room" : "home");
+      : location.hash.slice(1) || (active(v.order) ? "room" : mobileOwner ? "home" : "dispatch");
     if (["ten","audit"].includes(page)) page = "dispatch";
     if (mobileOwner && page === "dispatch") page = "map";
     if (page === "new") page = "home";

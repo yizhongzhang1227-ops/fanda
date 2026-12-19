@@ -79,13 +79,14 @@ def snapshot(o):
     events = o["messages"]
     choices = {}
     winner = None
+    last_peer = None
     for m in events:
+        if m["type"] == "SHORTLIST":
+            last_peer = m["to"]
         if m["type"] == "DECLINE":
             choices[m["from"]] = "已婉拒"
-        if m["type"] == "TIMEOUT":
-            last = next((v for v in reversed(events[:events.index(m)]) if v["type"] == "SHORTLIST"), None)
-            if last:
-                choices[last["to"]] = "已超时"
+        if m["type"] == "TIMEOUT" and last_peer:
+            choices[last_peer] = "已超时"
         if m["type"] == "PROPOSED":
             winner = C.names[m["from"]]
             choices[m["from"]] = "本人已接"
