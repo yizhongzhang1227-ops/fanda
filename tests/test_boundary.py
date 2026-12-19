@@ -113,7 +113,9 @@ class Guard(unittest.TestCase):
         r = self.request()
         self.prefs(blocked=[self.pid])
         self.assertIn(self.pid, host()["prefs"]["blocked"])
-        self.assertEqual(self.send()["reply"], "暂不接收新消息。")
+        # An unlocked order now revokes the whole old invitation, not just chat.
+        with self.assertRaises(ValueError):
+            self.send()
         self.assertFalse(host("boundary/state")["pending"])
         with C.session(False) as db:
             self.assertNotIn(
@@ -166,6 +168,7 @@ class Guard(unittest.TestCase):
             patch.object(B.model, "MODEL", "mock"),
             patch.object(B.model, "classify", return_value="private") as classify,
         ):
+            host("boundary/settings",{"enabled":True})
             self.send("傍晚到哪个校门能碰到他")
             self.send("还会从哪里走")
             self.assertEqual(
@@ -185,5 +188,6 @@ class Guard(unittest.TestCase):
                 side_effect=lambda *args: host("revoke") and "greeting",
             ),
         ):
+            host("boundary/settings",{"enabled":True})
             with self.assertRaises(ValueError):
                 self.send()

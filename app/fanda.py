@@ -285,6 +285,25 @@ REQUESTER_ACTIONS = {
 }
 
 
+def preferences(path,d):
+    """Update authorizations and invalidate a pending invitation in the same transaction."""
+    with pguard:
+        with session() as db:
+            if path=="boundary":
+                result=boundary.owner(db,"settings",d)
+            else:
+                result=persona.handle(db,"/api/persona/settings",d,buyer)
+            replacement=C.reassign_blocked(db)
+            boundary.clean(db)
+            if path=="boundary" and replacement:
+                result=boundary.owner(db,"state",{})
+        if replacement and pair.get("oid")==replacement["id"]:
+            pair.clear()
+        if replacement:
+            kick(replacement)
+        return result
+
+
 def portal(path, d, key, peerOnly, mobile_key=None):
     """Only an unpaired request on the loopback host is an operator request."""
     if path.startswith("/api/boundary/"):
@@ -301,6 +320,7 @@ def portal(path, d, key, peerOnly, mobile_key=None):
             if mobile_key is not None:
                 ok(check_token(mobile,mobile_key,peerOnly)==buyer,'请使用发单端。')
             ok(route in ('state','settings','resolve','test'),'此操作需要本单接单身份。')
+            if route=="settings": return preferences("boundary",d)
             if route!='test':
                 with session() as db:return boundary.owner(db,route,d)
             with session(False) as db: enabled=boundary.online(db)
@@ -377,10 +397,14 @@ def portal(path, d, key, peerOnly, mobile_key=None):
 
 
 def buyer_portal(path, d, requester=False):
+    if path == "/api/persona/settings":
+        return preferences("persona",d)
+    if path in ("/api/persona/state","/api/persona/diary"):
+        with session(False) as db:
+            return persona.handle(db,path,d,buyer)
     if path.startswith("/api/dispatch/"):
         ok(not requester, "只能由本机操作台查看虚构候选。")
         with session(False) as db:
-            db.execute("BEGIN")
             return dispatch.handle(db, path, d)
     if path == "/api/preview":
         with session(False) as db:
@@ -414,22 +438,19 @@ def buyer_portal(path, d, requester=False):
             with session() as db:
                 if path == "/api/publish":
                     prev = C.last(db)
-                    if (
-                        prev
-                        and d.get("request")
-                        and d.get("request") == prev.get("request")
-                    ):
-                        return view(db, requester=requester)
-                    if d.get("request") and prev and C.ready_for_order(prev):
-                        # Late network retries must never create a second order.
-                        for row in db.execute("SELECT data FROM fd_orders"):
-                            if json.loads(row[0]).get("request") == d["request"]:
-                                return view(db, requester=requester)
                     if "case" in d:
                         ok(not requester, "请在本机核对派单。")
+                    original,signature=C.requests_store.lookup(db,d)
+                    if original:
+                        response=view(db,requester=requester)
+                        response["replayedOrder"]=original
+                        return response
+                    if "case" in d:
                         o = dispatch.publish(db, d)
                     else:
                         o = delegation.publish(db, d)
+                    if signature:
+                        db.execute("UPDATE fd_receipts SET fingerprint=? WHERE oid=?", (signature, o["id"]))
                     if not (
                         prev
                         and prev["state"] == "rate"
@@ -469,14 +490,6 @@ def buyer_portal(path, d, requester=False):
             return row
         if path.startswith("/api/trust/"):
             return trust.handle(db, path, d, buyer)
-        if path in {
-            "/api/persona/diary",
-            "/api/persona/state",
-            "/api/persona/settings",
-        }:
-            result=persona.handle(db, path, d, buyer)
-            if path.endswith("settings"):boundary.clean(db)
-            return result
     raise ValueError("未注册的请求。")
 
 
@@ -504,6 +517,8 @@ def kick(o):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 15
+
     def log_message(self, *args):
         pass
 
@@ -518,10 +533,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options","DENY")
+        self.send_header("Permissions-Policy","geolocation=(), microphone=(), camera=()")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self';object-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';connect-src 'self';img-src 'self' blob: data:;base-uri 'none';frame-ancestors 'none'",
+            "default-src 'self';object-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';connect-src 'self';img-src 'self' blob: data:;base-uri 'none';frame-ancestors 'none';form-action 'self'",
         )
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -613,11 +630,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(v)
         except (llm.Issue, ValueError) as e:
             return self.err(str(e)[:150])
-        except (KeyError, IndexError, TypeError):
-            traceback.print_exc()
+        except (KeyError, IndexError, TypeError, RecursionError, OverflowError):
             return self.err("请核对必填项和授权范围。")
         except Exception:
-            traceback.print_exc()
+            print("业务请求异常，事务已结束。请检查本机数据和服务状态。", file=sys.stderr)
             return self.err("操作未完成，请刷新确认原有状态。", 500)
 
 

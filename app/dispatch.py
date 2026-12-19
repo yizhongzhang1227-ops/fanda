@@ -109,6 +109,9 @@ def snapshot(o):
             choices[m["from"]] = "已婉拒"
         if m["type"] == "TIMEOUT" and last_peer:
             choices[last_peer] = "已超时"
+        if m["type"] == "REASSIGN":
+            choices[m["to"]] = "授权已撤回"
+            winner = None
         if m["type"] == "PROPOSED":
             winner = C.names[m["from"]]
             choices[m["from"]] = "本人已接"

@@ -13,7 +13,12 @@ const JX = (() => {
     stamp = 0,
     busy = false,
     lastSeen = "";
-  const replies = new Map();
+  let lastReply=null;
+  const identity = () => guest ? token : demoAuth()?.token;
+  function forget() { lastReply=null; }
+  function replyFor(oid) {
+    return lastReply && lastReply.oid===oid && lastReply.key===identity() ? lastReply.msg : "";
+  }
   const peerOID = () => (guest ? S.order?.id : demoPeer?.order?.id);
   const activeOrder = (o) =>
     o && ["options", "review", "delivery", "receipt"].includes(o.state);
@@ -54,7 +59,7 @@ const JX = (() => {
     <div class="jx-samples">${["冒充室友", "侧面试探", "问偏好"].map((v, i) => B(v, "fill(" + i + ")")).join("")}</div>
     <form onsubmit="JX.ask('ask');return false"><textarea rows="2" id="jxText" placeholder="可自由提问，聊天不能代替本人确认" maxlength="240" aria-label="向小满的豚豚提问"></textarea>
     <div class="jx-row jx-buttons">${B("申请生活区", "ask('zone')")}${B("查看答复", "ask('poll')")}${B("发送", "ask('ask')", true, "jxSend")}</div></form>
-    <div class="jx-reply" id="jxReply" role="status">${esc(replies.get(o.id) || "豚豚只回复已获准的信息。")}</div></div>`;
+    <div class="jx-reply" id="jxReply" role="status">${esc(replyFor(o.id) || "豚豚只回复已获准的信息。")}</div></div>`;
   }
   function fill(i) {
     $("jxText").value = [
@@ -66,6 +71,7 @@ const JX = (() => {
   }
   async function ask(what) {
     if (busy) return;
+    const sessionKey=identity();
     const oid = peerOID(),
       key = guest ? "" : demoAuth()?.token;
     if (!guest && !key) return toast("请先在本机接单端连接。", true);
@@ -82,9 +88,11 @@ const JX = (() => {
       const msg =
         r.reply ||
         (r.status === "ask" ? "等待本人确认。" : "暂无可领取的答复。");
-      replies.set(oid, msg);
+      if (!sessionKey || sessionKey!==identity() || oid!==peerOID()) return;
+      lastReply={oid,key:sessionKey,msg};
       if ($("jxReply") && peerOID() === oid) $("jxReply").textContent = msg;
     } catch (e) {
+      if (sessionKey!==identity() || oid!==peerOID()) return;
       if ($("jxReply")) $("jxReply").textContent = "未发送，请检查订单状态。";
       error(e);
     } finally {
@@ -286,6 +294,7 @@ const JX = (() => {
   }
   return {
     open,
+    forget,
     inside,
     tick,
     consent,

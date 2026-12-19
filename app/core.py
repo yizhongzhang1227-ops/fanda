@@ -1,6 +1,7 @@
 """饭搭 3 · 订单、授权和积分在同一个 SQLite 事务内变更。"""
 
 import contextlib
+import requests_store
 import diary as journal
 import json
 import os
@@ -94,8 +95,7 @@ def session(write=True):
     db.row_factory = sqlite3.Row
     try:
         with db:
-            if write:
-                db.execute("BEGIN IMMEDIATE")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
     finally:
         db.close()
@@ -117,6 +117,7 @@ def setup():
         persona.init(db)
         import boundary
         boundary.setup(db)
+        requests_store.setup(db)
         # 按旧版的默认值一次性建档。保留已有的个人设置，包括接单意愿为零的档案。
         for pid in names:
             if pid == buyer:
@@ -504,6 +505,7 @@ def task(db, d):
     ok(f in spots and to in spots and f != to, "请选不同的武汉大学取餐点和交接点。")
     s = persona.settings(db, buyer)
     item = check_item(d.get("item"))
+    ok(not persona._risk(item), "请检查餐品与口味，勿填写私人信息。")
     start = integer(d, "now", 0, 1437)
     late = integer(d, "deadline", start + 1, 1439)
     wish = integer(d, "target", start, late)
@@ -654,8 +656,10 @@ def launch(db, d):
         run="",
         chosen=None,
     )
-    if d.get("request"):
-        o["request"] = str(d["request"])[:50]
+    if d.get("request") is not None:
+        requests_store.validate(d["request"])
+        o["request"] = d["request"]
+        db.execute("INSERT INTO fd_receipts VALUES(?,?,?)", (d["request"],o["id"],None))
     rows = rank(db, t)
     ok(
         rows,
@@ -722,6 +726,22 @@ def resume(db, o):
         o.update(pool=pool, state="talk", run=secrets.token_hex(8))
     else:
         prepare(db, o)
+
+
+def reassign_blocked(db):
+    o=last(db)
+    if not o or o["state"] not in ("options","review"):
+        return None
+    peer=o["chosen"]
+    if peer not in persona.settings(db,buyer)["blocked"]:
+        return None
+    if expired(o):
+        cancel(db,o,"委托已超时，积分已退回。",True)
+        return o
+    event(db,o,"REASSIGN",buyer,peer,{},"授权变更")
+    next_peer(db,o,peer)
+    save(db,o)
+    return o
 
 
 def next_peer(db, o, pid):

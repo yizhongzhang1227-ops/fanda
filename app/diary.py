@@ -13,6 +13,7 @@ TITLES = {
     "COUNTER": "我方回信",
     "INTENT": "对方答复",
     "TIMEOUT": "邀请到期",
+    "REASSIGN": "授权变更",
     "DECLINE": "婉拒",
     "PROPOSED": "对方本人确认",
     "LOCK": "双方确认",
@@ -89,6 +90,7 @@ LINES = {
         "这一位没赶上，继续找！",
         "邀请到期，继续匹配。",
     ),
+    "REASSIGN": ("按你的新设置，我再找一位搭子。", "收到新设置，换个搭子继续找！", "授权已更新，重新匹配。"),
     "DECLINE": (
         "对方这次不方便，我再问问其他人。",
         "这次没搭上，换一位继续问！",
@@ -262,6 +264,8 @@ def page(s, key, preview=None, sample=False):
     def last(k):
         return next((e for e in reversed(rows) if e["code"] == k), None)
 
+    if "REASSIGN" in codes:
+        lines.append(("你更新了授权，我也调整了人选。", "收到新设置，换人啦！", "授权变更，已重新匹配。")[i])
     if "DECLINE" in codes:
         n = codes.count("DECLINE")
         lines.append(
@@ -343,7 +347,7 @@ def page(s, key, preview=None, sample=False):
 
 def book(db, default, preview=None):
     raw = db.execute(
-        "SELECT oid,data FROM fd_orders ORDER BY rowid DESC LIMIT 30"
+        "SELECT oid,data FROM fd_orders ORDER BY rowid DESC LIMIT 60"
     ).fetchall()
     orders = [page(snapshot(json.loads(data)), oid, preview) for oid, data in raw]
     examples = json.loads(

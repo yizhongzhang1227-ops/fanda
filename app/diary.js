@@ -42,7 +42,7 @@ window.DiaryUI = (() => {
       mode = d.style !== d.original;
     return `<div class="jr-head"><div><h1>豚豚日记</h1><span>小满的饭搭手记</span></div>
       <div class="jr-switch"><button data-set="mine" aria-pressed="${!sample}">我的订单 ${book.diaries.length}</button><button data-set="sample" aria-pressed="${sample}">三篇样例</button></div></div>
-      <div class="jr-pick">${sample ? book.samples.map((x) => pick(d, x)).join("") : `<select id="jr-orders" aria-label="切换订单">${book.diaries.map((x) => `<option value="${esc(x.key)}" ${x.key === d.key ? "selected" : ""}>${esc(x.item + " · " + x.status + " · " + x.key.slice(-5))}</option>`).join("")}</select><small>最近 30 单 · 左侧为记录时间，交接采用模拟时钟</small>`}</div>
+      <div class="jr-pick">${sample ? book.samples.map((x) => pick(d, x)).join("") : `<select id="jr-orders" aria-label="切换订单">${book.diaries.map((x) => `<option value="${esc(x.key)}" ${x.key === d.key ? "selected" : ""}>${esc(x.item + " · " + x.status + " · " + x.key.slice(-5))}</option>`).join("")}</select><small>最近 60 单 · 左侧为记录时间，交接采用模拟时钟</small>`}</div>
       <div class="jr-grid" data-tone="${d.style}"><article>
       <div class="jr-label"><span>${sample ? "样例 0" + (Number(d.key.slice(-1)) + 1) + "　/　模拟订单" : esc(d.date) + "　/　" + esc(d.key.slice(-5))}</span><button data-proof>逐条核对 ↗</button></div>
       <div class="jr-name"><h2>${esc(d.item)}</h2><span>${esc(d.status)}</span></div>

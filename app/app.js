@@ -574,7 +574,8 @@ function home() {
   let d = loadLS(draftKey);
   if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
   if (o && d?.stamp <= o.created * 1000) d = null;
-  if (fresh) d = newDraft();
+  const nextDraft = newDraft();
+  if (fresh || (nextDraft && (!d || nextDraft.stamp > d.stamp))) d = nextDraft;
   let brief = d?.value?.brief ?? (fresh ? "" : samples[0]);
   target.innerHTML = `<div class="fd-core onegrid"><div>${compact() && !fresh ? mobileHero() : ""}
     <section id="formArea" class="fd-card fd-form request">
@@ -932,6 +933,7 @@ function demoAuth() {
   }
 }
 function forgetDemo() {
+  JX.forget();
   demoPeer = null;
   sessionStorage.removeItem(demoKey);
 }
