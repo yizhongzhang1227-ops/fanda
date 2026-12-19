@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>饭搭 Fanda · 第14题互评与信用规则</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{width:210mm;min-height:297mm;margin:0 auto;color:#123e31;background:#fff;font:14px/1.65 -apple-system,"PingFang SC",sans-serif;padding:13mm 15mm 10mm;-webkit-print-color-adjust:exact}header,.pair,footer{display:flex;justify-content:space-between;align-items:center;gap:16px}header{font-weight:650;color:#236b53;border-bottom:2px solid #205b46;padding-bottom:12px}h1{font-size:32px;line-height:1.35;margin:19px 0 6px}p{margin:5px 0}section{background:#0e523f;border-radius:15px;color:#fff;padding:16px 21px;margin:16px 0}section b{display:block;font-size:22px;color:#ffdf8a}section p{font-size:13px;margin-bottom:0}article{flex:1;align-self:stretch;background:#edf5ed;padding:12px 16px;border-radius:12px}h2{font-size:18px;margin:17px 0 5px}h3{font-size:16px;margin:0}table{border-collapse:collapse;width:100%}td,th{padding:8px 10px;text-align:left;border-bottom:1px solid #dfeae2;font-size:13px}th{background:#edf3ed}td:first-child{font-weight:650;white-space:nowrap}.demo{padding:11px 16px;background:#fdf2d5;border-radius:10px;margin:12px 0}footer{font-size:12px;border-top:1px solid #d3e0d8;padding-top:10px;margin-top:16px}a{color:inherit}.refs{font-size:12px;color:#49695f}
+</style>
+<header><span>饭搭　Fanda　 /　 校园互助</span><span>SAIG　·　T02　/　14　　 2026.12.19</span></header>
+<h1>互评与信用规则</h1>
+<p>发单人确认收餐并放款后，双方各打 1 至 5 星，每人每单只能提交一次。双方提交前，只能看到自己的评价。双方提交后，系统才公开给彼此，并把收到的星级纳入计算。</p>
+<section><b>信用分 = 70 × 履约率 + 6 × 平均星级</b><p>使用原始分数计算，最后四舍五入到整数，最高 100 分。新用户初始分为 49 + 21 = 70。</p></section>
+<div class="pair">
+<article><h3>接单履约　/　70 分</h3><p>已放款单数 ÷（已放款单数 + 核实未履约单数）。只看接单角色。无记录时按 70% 计算。普通退款、撤回、超时、争议中订单均排除。</p></article>
+<article><h3>收到的评价　/　30 分</h3><p>两种角色收到的有效星级总和 ÷ 有效评价数。无评价时按 3.5 星计算。例如仅发过一单、收到四星，信用分为 49 + 24 = 73。</p></article>
+</div>
+<h2>哪些订单会暂缓计分？</h2>
+<table><tr><th>识别规则</th><th>触发条件</th><th>模拟命中</th></tr>
+<tr><td>重复互评</td><td>同两人 7 天内至少 3 单互给五星，交换角色也计入。</td><td>S211–213</td></tr>
+<tr><td>循环互评</td><td>24 小时内形成 A → B → C → A，三单都互给五星。</td><td>S214–216</td></tr>
+<tr><td>短时集中好评</td><td>10 分钟内，至少 4 位不同发单人给同一接单人五星。</td><td>S217–220</td></tr></table>
+<p>按结算时间滚动检查，包含时间边界。命中后，整组订单暂时从履约与星级中剔除，重叠只算一次。标记仅供复核，不自动处罚。退款时只有裁判明确核实接单人未履约才算失败。</p>
+<div class="demo"><b>现场复算</b>　进入「互助信用 → 异常识别」，将 S211 发单人的五星改成四星。待复核从 10 单变成 7 单，样本小满从 90 分变为 91 分。点「还原样本」恢复。220 笔虚构样本与本机订单分开，试算不写入数据库。</div>
+<h2>信用只用于饭搭互助</h2>
+<p>通过路线与时间等条件筛选后，先按发单偏好排序。偏好相同时比较综合分，信用分乘 0.2，最多贡献 20 分。信用不能消费，不对外提供查询和分享。</p>
+<p class="refs">技术与模型　Python 3.9+、SQLite、原生 JavaScript。评分与异常识别使用本地确定性规则，未调用模型。饭搭可选协商模型在本次演示中关闭。开发与测试使用 OpenAI Codex [1]。</p>
+<p class="refs">[1] OpenAI (2025). <a href="https://openai.com/index/introducing-codex/">Introducing Codex. https://openai.com/index/introducing-codex/</a></p>
+<footer><span>运行　双击「启动饭搭.command」</span><span>本机入口　http://127.0.0.1:18314/#credit</span></footer>
+</html>
