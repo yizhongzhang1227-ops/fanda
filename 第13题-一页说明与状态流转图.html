@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>饭搭 · 互助单担保结算</title><style>
+*{box-sizing:border-box}body{background:#eff3ec;color:#163d30;font:16px/1.58 -apple-system,"PingFang SC",sans-serif;margin:0}main{width:min(100%,900px);margin:24px auto;background:white;padding:40px 50px;border-radius:22px}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{font-weight:700;color:#166548;border-bottom:2px solid;padding-bottom:15px;letter-spacing:1px}h1{font-size:36px;line-height:1.25;margin:26px 0 10px}h2{font-size:20px;margin:22px 0 10px}p{margin:6px 0}nav{justify-content:start;margin:18px 0}a{color:#176347}nav a{padding:9px 14px;background:#11583f;color:white;border-radius:9px;text-decoration:none;font-size:14px}nav a+a{background:#e5f2ea;color:#12513b}.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}article{display:grid;gap:7px;align-content:start;background:#e9f5ee;padding:13px;border-radius:11px;font-size:14px}article:nth-child(3){background:#f3f4ef}article:last-child{background:#fff1d1}article b{font-size:16px}article strong{padding:8px 2px;border-top:1px solid #28614332}.start{grid-column:1/-1;background:#114d39;color:white;padding:12px;border-radius:10px}.case{margin:13px 0;padding:11px 14px;background:#f4f7f2;border-left:4px solid #e6b047}ol{padding-left:20px}li{padding:4px 0}footer{margin-top:18px;border-top:1px solid #d9e3d8;padding-top:12px;font-size:13px;color:#52685a}small{display:block;color:#53685e} @media(max-width:600px){main{margin:0;padding:22px}h1{font-size:26px}.flow{grid-template-columns:1fr}}@page{size:A4;margin:12mm}@media print{body{background:white;font-size:14px;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{margin:0;padding:0}nav{display:none}h1{font-size:30px}article{font-size:13px}}
+</style><main><header><span>饭搭　/　校园互助</span><span>SAIG 2026　·　T02　#13</span></header>
+<h1>互助单担保结算（沙盒）</h1>
+<p>小满找同学带饭。发单时先冻结愿意支付的积分，接单人送达后由小满确认收餐。双方有分歧时，积分留在冻结账户，等待人工裁定。</p>
+<nav><a href="http://127.0.0.1:18313/#demo">打开饭搭双端演示 ↗</a><a href="http://127.0.0.1:18313/#escrow">查看积分担保 ↗</a></nav>
+<small>解压后双击「启动饭搭.command」，或在项目目录执行 python3 -B app/fanda.py --open。需要 Python 3.9+。</small>
+<h2>订单状态流转图</h2>
+<div class="flow"><div class="start">发单人授权　→　检查余额、单笔和每日上限　→　冻结预算</div>
+<article><b>↓　正常交付</b><span>双方确认交接<br>↓<br>接单人报告送达<br>↓<br>发单人确认收餐</span><strong>按约放款，差额退回</strong></article>
+<article><b>↓　交接前取消</b><span>等待双方确认<br>↓<br>撤回、无人匹配或整单超时<br>↓<br>关闭委托</span><strong>全额退回，释放额度</strong></article>
+<article><b>↓　交接有争议</b><span>双方已确认，任一方申诉<br>↓<br>暂停放款，保留冻结<br>↓<br>电脑端核对交接记录</span><strong>裁定全退或按约放款</strong></article></div>
+<p class="case"><b>实测例子</b>　牛肉粉订单冻结 6 分，双方约定 1 分。收餐后接单人收到 1 分，发单人退回 5 分，可用余额从 100 分变为 99 分，冻结余额归零。</p>
+<h2>五分钟现场演示</h2>
+<ol><li><b>验证自动退款。</b> 在双端演示中勾选「30 秒超时演示」后发单，不接单。关掉网页，保留服务。稍后重开「积分担保」查看超时退回。正常订单默认等 15 分钟。</li>
+<li><b>完成一笔带饭。</b> 发单后点「用电脑接单」和「愿意接单」，发单人确认交接，接单人报告送达，再确认收餐。打开账单核对冻结、退差及到账，导出 CSV。</li>
+<li><b>处理一笔争议。</b> 新开订单并确认交接。点「遇到问题」，选原因并申请复核。刷新后核对冻结余额与事件时间，在电脑端选择裁定结果和依据。</li>
+<li><b>验证限额。</b> 单笔默认 50 分，每日默认 100 分。调低上限，再发超过限制的订单，核对余额不变。演示后恢复限额。跨日按北京时间发单日记账。</li></ol>
+<footer><span>Python 标准库 + SQLite。只使用虚构角色与虚拟积分。结算逻辑由本地规则执行，无模型参与裁定。</span>
+<span>未接入真实支付。电脑模拟人工复核。开发辅助工具 [1] OpenAI (2025). <a href="https://openai.com/index/introducing-codex/">Introducing Codex</a>.</span></footer></main></html>

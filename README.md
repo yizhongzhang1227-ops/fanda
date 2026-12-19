@@ -1,4 +1,14 @@
-# 饭搭 · 个人助手版
+# 饭搭 · 互助单担保结算（T02 第 13 题）
+
+[一页说明与状态流转图](第13题-一页说明与状态流转图.pdf) · [本版实测截图](第13题实测/) · [验证记录](docs/settlement.md)
+
+本版基于饭搭原仓库 3ecaba5。用随包源码运行，双击「启动饭搭.command」进入双端演示。发单、接单、送达、确认收餐和积分担保共用同一个订单号与 SQLite 事务。演练账户单独记账。默认端口 18313，原版 18215 的订单不会自动导入。
+
+本地规则处理冻结、退差、人工裁定后的划转和对账。实测未启用外部模型。使用 OpenAI Codex 辅助开发与测试 [1]，实际运行无需 Codex。
+
+[1] OpenAI (2025). [Introducing Codex](https://openai.com/index/introducing-codex/).
+
+## 饭搭原有功能
 
 [双端复演、测试记录与 AI 使用说明](docs/demo.md)
 
@@ -14,12 +24,7 @@
 
 ## 在电脑上运行
 
-可以[下载源码 ZIP](https://github.com/yizhongzhang1227-ops/fanda/archive/refs/heads/main.zip) 后解压，也可以从 GitHub 克隆仓库。
-
-```sh
-git clone https://github.com/yizhongzhang1227-ops/fanda.git
-cd fanda
-```
+请先将第 13 题压缩包完整解压。
 
 在项目根目录运行以下命令。Windows 将 `python3` 改为 `py -3`。Mac 也可以双击「启动饭搭.command」。
 
