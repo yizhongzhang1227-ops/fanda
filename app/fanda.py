@@ -157,6 +157,14 @@ def invite(slot, pid, wants_lan, oid=None):
         return dict(**public_status(slot), url=base + fragment, local=ORIGIN + fragment)
 
 
+def drop_disclosures():
+    """A new pairing cannot collect a grant from the preceding session."""
+    with session() as db:
+        for r in db.execute("SELECT oid, peer FROM fd_boundary_zone").fetchall():
+            boundary.log(db,r["oid"],r["peer"],"撤销","expired")
+        db.execute("DELETE FROM fd_boundary_zone")
+
+
 def pair_new(d):
     with pguard:
         ok("actor" not in d, "本单由豚豚自动匹配。")
@@ -173,6 +181,7 @@ def pair_new(d):
             )
             pid = o["chosen"]
             oid = o["id"]
+        drop_disclosures()
         response = invite(pair, pid, d.get("lan") is True, oid)
         response.pop("actor", None)
         return response
@@ -387,6 +396,8 @@ def portal(path, d, key, peerOnly, mobile_key=None):
     if path in ("/api/revoke", "/api/mobile/revoke"):
         with pguard:
             slot = mobile if path == "/api/mobile/revoke" else pair
+            if slot is pair:
+                drop_disclosures()
             slot.clear()
             cleanup()
         return {"ok": True}
@@ -478,9 +489,11 @@ def buyer_portal(path, d, requester=False):
             brief = value.get("brief", "") if isinstance(value, dict) else ""
             ok(isinstance(brief, str) and len(brief) <= 160, "草稿过长。")
             o = C.last(db)
-            if not o or (
-                C.ready_for_order(o) and d.get("stamp", 0) >= o["created"] * 1000
-            ):
+            # A delayed save from a previous form must never reappear after publish.
+            anchor = o["id"] if o else None
+            if d.get("baseOrder") != anchor:
+                return {"ok": False, "stale": True}
+            if not o or C.ready_for_order(o) or d.get("next") is True:
                 C.putdraft(
                     db, "main", dict(value={"brief": brief}, stamp=d.get("stamp"))
                 )

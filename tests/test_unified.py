@@ -93,6 +93,53 @@ class SuiteFlow(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=len(actions)) as executor:
             return list(executor.map(run, actions))
 
+    def test_repair_invalidates_previous_disclosure(self):
+        peer=self.begin()
+        self.owner("boundary/resolve",self.consent(peer))
+        host("revoke")
+        replacement=self.pair()
+        self.assertEqual(replacement("boundary/poll",{"oid":self.oid})["status"],"none")
+
+    def test_block_before_lock_reassigns(self):
+        peer=self.begin()
+        act(peer,"propose")
+        pid=peer()["actor"]
+        self.owner("persona/settings",{"blocked":[pid]})
+        with self.assertRaises(ValueError):peer()
+        self.assertNotEqual(self.pair()()["actor"],pid)
+        self.assertEqual(host("dispatch/live")["items"][0]["winner"],None)
+        self.assertIn("REASSIGN", [r["code"] for r in self.diary()["steps"]])
+        self.assertEqual(len(self.statement("held")["events"]),1)
+
+    def test_block_after_lock_preserves_fulfilment(self):
+        peer=self.begin()
+        self.accept(peer)
+        self.owner("boundary/settings",{"fields":{"blocked":[peer()["actor"]]}})
+        self.assertIn("暂不接收",peer("boundary/ask",{"oid":self.oid,"text":"你好"})["reply"])
+        act(peer,"deliver")
+        act(host,"pay")
+        self.statement("paid")
+
+    def test_key_conflict_rejected_after_restart(self):
+        for key in ["", "a"*51,False,["123"]]:
+            with self.assertRaises(ValueError):host("publish",plan(BRIEF,key))
+        req=plan(BRIEF,"x1")
+        oid=host("publish",req)["order"]["id"]
+        act(host,"cancel")
+        C.setup()
+        with self.assertRaises(ValueError):host("publish",plan("帮我带一份米饭","x1"))
+        self.assertEqual(host("publish",req)["replayedOrder"],oid)
+        self.assertEqual(len(host("history")["orders"]),1)
+
+    def test_late_draft_does_not_resurrect(self):
+        self.begin()
+        stale=dict(stamp=C.stamp()*1000+27,value={"brief":"旧草稿"})
+        host("draft",dict(stale,baseOrder=self.oid,next=True,value={"brief":"下一单"}))
+        act(host,"cancel")
+        self.assertTrue(host("draft",dict(stale,stamp=stale["stamp"]+1))["stale"])
+        C.setup()
+        self.assertEqual(host()["draft"]["value"]["brief"],"下一单")
+
     def test_one_order_all_six_modules(self):
         first = self.begin()
         self.assertEqual(len(self.statement("held")["events"]), 1)

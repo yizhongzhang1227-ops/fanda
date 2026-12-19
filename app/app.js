@@ -539,7 +539,7 @@ function uuid() {
 }
 function saveDraft() {
   if (!$("brief")) return;
-  let d = { stamp: Date.now(), value: { brief: $("brief").value } };
+  let d = { stamp: Date.now(), baseOrder:S.order?.id || null, next:preparingNext(), value: { brief: $("brief").value } };
   if (preparingNext())
     saveLS(newDraftKey, { ...d, order: S.order?.id || "empty" });
   if (!inService(S.order)) saveLS(draftKey, d);
@@ -547,7 +547,11 @@ function saveDraft() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(async () => {
     try {
-      if (!inService(S.order)) await api("/api/draft", d);
+      const result = await api("/api/draft", d);
+      if(result.stale) {
+        if($("draftStatus")) $("draftStatus").textContent="订单已更新，未覆盖草稿";
+        return;
+      }
       if ($("draftStatus")) $("draftStatus").textContent = "草稿已保存";
     } catch {
       if ($("draftStatus")) $("draftStatus").textContent = "本机服务未连接";
@@ -572,10 +576,11 @@ function home() {
     return;
   }
   let d = loadLS(draftKey);
+  if (d && "baseOrder" in d && d.baseOrder !== (S.order?.id||null)) d=null;
   if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
   if (o && d?.stamp <= o.created * 1000) d = null;
   const nextDraft = newDraft();
-  if (fresh || (nextDraft && (!d || nextDraft.stamp > d.stamp))) d = nextDraft;
+  if (nextDraft && (!d || nextDraft.stamp > d.stamp)) d = nextDraft;
   let brief = d?.value?.brief ?? (fresh ? "" : samples[0]);
   target.innerHTML = `<div class="fd-core onegrid"><div>${compact() && !fresh ? mobileHero() : ""}
     <section id="formArea" class="fd-card fd-form request">
@@ -706,7 +711,7 @@ function progress(o) {
     done: 4,
   }[o.state];
   if (step == null) return "";
-  return `<ol class="trail">${["已委托", "确认", "带餐", "收餐", o.state === "done" ? "完成" : "互评"].map((v, i) => `<li class="${i <= step ? "past" : ""}" ${i === step ? 'aria-current="step"' : ""}>${v}</li>`).join("")}</ol>`;
+  return `<ol class="trail">${["已委托", "确认", "带餐", o.case?"复核":"收餐", o.state === "done" ? "完成" : "互评"].map((v, i) => `<li class="${i <= step ? "past" : ""}" ${i === step ? 'aria-current="step"' : ""}>${v}</li>`).join("")}</ol>`;
 }
 function caption(o) {
   const other = guest ? "小满" : nameOf(o.chosen) || "同学",
@@ -755,13 +760,13 @@ function caption(o) {
         ],
     dispute: ["积分已暂停结算", "请等待人工复核。复核完成前不会放款。"],
     rate: [
-      o.ratings[S.actor] ? "已提交评价" : "交接完成，积分已结算",
+      o.ratings[S.actor] ? "已提交评价" : o.case?.outcome==="放款" ? "复核完毕，已按裁定结算" : "交接完成，积分已结算",
       o.ratings[S.actor]
         ? "等对方评价后，双方才能看到彼此的反馈。"
         : "这次互助感觉如何？双方提交后才能互相看到评价。",
     ],
     done: [
-      "这次互助完成了",
+      o.case?.outcome==="放款" ? "复核完毕，已按裁定结算" : "这次互助完成了",
       guest
         ? `本单已收到 ${fee} 积分。`
         : `已转出 ${fee} 积分。` +
@@ -994,7 +999,7 @@ function duoState(o) {
         5,
       ];
     case "done":
-      return ["这次互助完成了", "本单已结算，双方评价已公开给彼此。", 5];
+      return [o.case?.outcome==="放款"?"复核完毕，已按裁定结算":"这次互助完成了", "本单已结算，双方评价已公开给彼此。", 5];
     case "dispute":
       return ["积分已暂停结算", "请在「我的订单」核对争议。", 4];
     default:
@@ -1003,6 +1008,7 @@ function duoState(o) {
 }
 function demoCompose() {
   let d = loadLS(draftKey);
+  if (d && "baseOrder" in d && d.baseOrder !== (S.order?.id||null)) d=null;
   if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
   let text =
     d && (!S.order || d.stamp > S.order.created * 1000)
@@ -1128,7 +1134,7 @@ async function demoView() {
       : "";
   target.innerHTML = `<div class="fd-core duet">
   <section class="duo-top" aria-live="polite"><div class="fd-btw"><h1>${esc(heading)}</h1><span>${o ? esc(o.id) : "武汉大学 · 模拟带饭"}</span></div>
-    <p>${esc(note)}</p><ol>${["发单", "接单", "确认交接", "送达", "收餐", "互评"].map((t, i) => `<li class="${i < idx || o?.state === "done" ? "hit" : i === idx ? "next" : ""}">${i + 1}　${t}</li>`).join("")}</ol>
+    <p>${esc(note)}</p><ol>${["发单", "接单", "确认交接", o?.case?"交接异常":"送达", o?.case?"复核":"收餐", "互评"].map((t, i) => `<li class="${i < idx || o?.state === "done" ? "hit" : i === idx ? "next" : ""}">${i + 1}　${t}</li>`).join("")}</ol>
     </section>
   <p id="offline" hidden>连接暂时中断，正在恢复…</p>
   ${why}
