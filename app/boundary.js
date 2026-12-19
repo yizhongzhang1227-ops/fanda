@@ -13,11 +13,15 @@ const JX = (() => {
     stamp = 0,
     busy = false,
     lastSeen = "";
-  let lastReply=null;
-  const identity = () => guest ? token : demoAuth()?.token;
-  function forget() { lastReply=null; }
+  let lastReply = null;
+  const identity = () => (guest ? token : demoAuth()?.token);
+  function forget() {
+    lastReply = null;
+  }
   function replyFor(oid) {
-    return lastReply && lastReply.oid===oid && lastReply.key===identity() ? lastReply.msg : "";
+    return lastReply && lastReply.oid === oid && lastReply.key === identity()
+      ? lastReply.msg
+      : "";
   }
   const peerOID = () => (guest ? S.order?.id : demoPeer?.order?.id);
   const activeOrder = (o) =>
@@ -71,7 +75,7 @@ const JX = (() => {
   }
   async function ask(what) {
     if (busy) return;
-    const sessionKey=identity();
+    const sessionKey = identity();
     const oid = peerOID(),
       key = guest ? "" : demoAuth()?.token;
     if (!guest && !key) return toast("请先在本机接单端连接。", true);
@@ -88,11 +92,11 @@ const JX = (() => {
       const msg =
         r.reply ||
         (r.status === "ask" ? "等待本人确认。" : "暂无可领取的答复。");
-      if (!sessionKey || sessionKey!==identity() || oid!==peerOID()) return;
-      lastReply={oid,key:sessionKey,msg};
+      if (!sessionKey || sessionKey !== identity() || oid !== peerOID()) return;
+      lastReply = { oid, key: sessionKey, msg };
       if ($("jxReply") && peerOID() === oid) $("jxReply").textContent = msg;
     } catch (e) {
-      if (sessionKey!==identity() || oid!==peerOID()) return;
+      if (sessionKey !== identity() || oid !== peerOID()) return;
       if ($("jxReply")) $("jxReply").textContent = "未发送，请检查订单状态。";
       error(e);
     } finally {
@@ -256,7 +260,7 @@ const JX = (() => {
       .join("")}</div>
     <div id="jxPending">${pending(info.pending)}</div>
     ${tab === "record" ? record() : tab === "settings" ? settings() : test()}
-    <p class="jx-sub">[1] ${info.enabled ? "虚构来信经基础遮盖后送入模型。模型未响应时由本地规则处理，实际分类见记录。" : "当前仅使用本地规则。"} 详见第 12 题说明。</p></div>`;
+    <p class="jx-sub">[1] ${info.enabled ? "虚构来信经基础遮盖后送入模型。模型未响应时由本地规则处理，实际分类见记录。" : "当前仅使用本地规则。"} 详见交付说明中的模型与数据范围。</p></div>`;
   }
   async function open() {
     target.innerHTML = '<div class="fd-loading">正在读取饭搭授权记录…</div>';

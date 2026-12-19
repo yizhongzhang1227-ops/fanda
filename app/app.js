@@ -37,13 +37,13 @@ const when = (ts) =>
     hour12: false,
   });
 const titles = {
-  overview:"总览",
+  overview: "总览",
   home: "帮我带饭",
   room: "我的订单",
   dispatch: "顺路匹配",
   map: "取餐路线",
   escrow: "积分担保",
-  privacy:"界限",
+  privacy: "界限",
   credit: "互助信用",
   diary: "豚豚日记",
   personality: "我的助手",
@@ -114,7 +114,16 @@ function poster() {
 async function api(path, body = {}, localHelper = "") {
   const headers = { "Content-Type": "application/json", "X-FD": "3" };
   if (localHelper) {
-    if (!demoMode() || !["/api/state", "/api/action","/api/boundary/ask","/api/boundary/zone","/api/boundary/poll"].includes(path))
+    if (
+      !demoMode() ||
+      ![
+        "/api/state",
+        "/api/action",
+        "/api/boundary/ask",
+        "/api/boundary/zone",
+        "/api/boundary/poll",
+      ].includes(path)
+    )
       throw Error("请在电脑演示页操作。");
     headers["X-Role"] = localHelper;
   }
@@ -131,7 +140,9 @@ async function api(path, body = {}, localHelper = "") {
     headers,
     body: JSON.stringify(body || {}),
     cache: "no-store",
-    signal: AbortSignal.timeout(path.startsWith("/api/boundary/")?42000:10000),
+    signal: AbortSignal.timeout(
+      path.startsWith("/api/boundary/") ? 42000 : 10000,
+    ),
   });
   let v = await r.json();
   if (!r.ok || v?.error) throw Error(v.error || "未完成，请稍后再试。");
@@ -202,7 +213,9 @@ function rate(pid, archive = null) {
   let key = "fanda.oss.rating." + (archive || S.order).id + pid,
     c = loadLS(key);
   modal(
-    nameOf(pid) + " 评价 " + nameOf(pid === "P00" ? (archive || S.order).chosen : "P00"),
+    nameOf(pid) +
+      " 评价 " +
+      nameOf(pid === "P00" ? (archive || S.order).chosen : "P00"),
     `<p class="fd-desc">双方提交后才公开给彼此并计入信用。每人只能提交一次。</p><div class="cr-vote" id="starRow"></div><div hidden>${sel(
       "星级",
       "stars",
@@ -256,7 +269,7 @@ async function fillHistory() {
       v.orders
         .map(
           (o) =>
-            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div><div>${btn("日记","DiaryUI.openOrder('"+o.id+"')","sm")}${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div></div>`,
+            `<div class="fd-btw fd-hist"><div><b>${esc(o.task.item)}　</b>${chip(S.status[o.state])}<br><small>${when(o.created)}　/　${esc(o.task.toName)}</small></div><div>${btn("日记", "DiaryUI.openOrder('" + o.id + "')", "sm")}${btn(o.state === "rate" && !o.ratings[S.actor] ? "去评价" : "回看", "detailsOf('" + o.id + "')", "sm")}</div></div>`,
         )
         .join("") || '<p class="fd-desc">完成第一笔后可在这里回看。</p>';
   } catch (e) {
@@ -324,11 +337,21 @@ async function init() {
 function header() {
   if (demoMode()) return duoHeader();
   if (mobileHeader()) return;
-  const nav = ["overview","home","room","dispatch","escrow","credit","diary","privacy","personality"].map(k=>[k,titles[k]]);
+  const nav = [
+    "overview",
+    "home",
+    "room",
+    "dispatch",
+    "escrow",
+    "credit",
+    "diary",
+    "privacy",
+    "personality",
+  ].map((k) => [k, titles[k]]);
   $("top").innerHTML =
     `<div class="fd-inner"><a class="fd-brand" href="${guest ? "#peer" : "#overview"}"><img src="/logo.svg" alt=""><span>饭搭<small>${guest ? "接单人 · " + esc(S.name) : "FANDA"}</small></span></a>
     ${guest ? chip("接单端") : `<nav class="fd-nav">${nav.map(([k, v]) => `<a class="${page === k ? "on" : ""}" href="#${k}">${v}${k === "room" && active(S.order) ? " •" : ""}</a>`).join("")}</nav>`}
-    <div class="fd-side">${page==="overview"?"":'<span class="fd-balance"><i>分</i>'+S.available+'</span>'}${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
+    <div class="fd-side">${page === "overview" ? "" : '<span class="fd-balance"><i>分</i>' + S.available + "</span>"}${guest ? "" : btn(S.mobile?.joined ? "发单已连接" : "手机发单", "phoneDialog()", "sm") + btn(S.pair?.joined ? "接单已连接" : "接单演示", "pairing()", "sm") + link("双端演示", "demo", "primary sm")}</div></div>`;
 }
 async function pairing() {
   if (guest || mobileOwner) return;
@@ -371,8 +394,9 @@ async function render() {
     labOpen = false;
     page = guest
       ? "room"
-      : location.hash.slice(1) || (mobileOwner ? (active(v.order)?"room":"home") : "overview");
-    if (["ten","audit"].includes(page)) page = "dispatch";
+      : location.hash.slice(1) ||
+        (mobileOwner ? (active(v.order) ? "room" : "home") : "overview");
+    if (["ten", "audit"].includes(page)) page = "dispatch";
     if (mobileOwner && page === "dispatch") page = "map";
     if (page === "new") page = "home";
 
@@ -397,10 +421,10 @@ async function render() {
     const o = S.order;
     target.innerHTML =
       `<div id="ongoing">${promptOrder(o)}</div>` +
-      (compact()?subnav(["personality","privacy", "diary", "credit"]):"") +
+      (compact() ? subnav(["personality", "privacy", "diary", "credit"]) : "") +
       `<div id="sub${n}"></div>`;
     let el = $("sub" + n);
-    if (page==="diary") await DiaryUI.mount(el,api);
+    if (page === "diary") await DiaryUI.mount(el, api);
     else await PersonaUI.mount(el, api, page, S.actor);
   } catch (e) {
     if (n === seq) mountErr(e);
@@ -425,7 +449,7 @@ async function sync() {
     const previous = S;
     S = v;
     JX.tick();
-    if(page==="overview") Workspace.refresh(newOrder||prefs||device);
+    if (page === "overview") Workspace.refresh(newOrder || prefs || device);
     if (device || newOrder || v.available !== previous.available) header();
     if (demoMode()) {
       if (
@@ -451,7 +475,8 @@ async function sync() {
       return;
     }
     if (page === "credit" && newOrder) await Credit.mount(false);
-    if (page === "dispatch" && newOrder && location.hash === "#audit") await FD15.live();
+    if (page === "dispatch" && newOrder && location.hash === "#audit")
+      await FD15.live();
     if (newOrder && $("ongoing")) $("ongoing").innerHTML = promptOrder(v.order);
     if (
       page === "escrow" &&
@@ -461,7 +486,8 @@ async function sync() {
       if ($("confirmButton")) closeM();
       await loadAccount();
     }
-    if (page === "diary" && (newOrder || prefs)) await target.querySelector(".jr")?.refreshBook?.();
+    if (page === "diary" && (newOrder || prefs))
+      await target.querySelector(".jr")?.refreshBook?.();
     if (page === "room" && newOrder) {
       if (
         $("modal").open &&
@@ -542,7 +568,12 @@ function uuid() {
 }
 function saveDraft() {
   if (!$("brief")) return;
-  let d = { stamp: Date.now(), baseOrder:S.order?.id || null, next:preparingNext(), value: { brief: $("brief").value } };
+  let d = {
+    stamp: Date.now(),
+    baseOrder: S.order?.id || null,
+    next: preparingNext(),
+    value: { brief: $("brief").value },
+  };
   if (preparingNext())
     saveLS(newDraftKey, { ...d, order: S.order?.id || "empty" });
   if (!inService(S.order)) saveLS(draftKey, d);
@@ -551,8 +582,9 @@ function saveDraft() {
   draftTimer = setTimeout(async () => {
     try {
       const result = await api("/api/draft", d);
-      if(result.stale) {
-        if($("draftStatus")) $("draftStatus").textContent="订单已更新，未覆盖草稿";
+      if (result.stale) {
+        if ($("draftStatus"))
+          $("draftStatus").textContent = "订单已更新，未覆盖草稿";
         return;
       }
       if ($("draftStatus")) $("draftStatus").textContent = "草稿已保存";
@@ -579,7 +611,7 @@ function home() {
     return;
   }
   let d = loadLS(draftKey);
-  if (d && "baseOrder" in d && d.baseOrder !== (S.order?.id||null)) d=null;
+  if (d && "baseOrder" in d && d.baseOrder !== (S.order?.id || null)) d = null;
   if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
   if (o && d?.stamp <= o.created * 1000) d = null;
   const nextDraft = newDraft();
@@ -639,9 +671,9 @@ function schedulePreview(delay = 230) {
       prepared = { brief, preview: t, request };
       $("preview").innerHTML =
         `<p class="itemline">${esc(t.item)}</p>${card(t)}<label class="ft-fast"><input type="checkbox" id="fastExpiry"> 30 秒超时演示 <small>默认等待 15 分钟</small></label>`;
-      $("notice").innerHTML=JX.consent(t);
+      $("notice").innerHTML = JX.consent(t);
       $("delegate").disabled = true;
-      $("delegate").textContent="逐项确认后发单";
+      $("delegate").textContent = "逐项确认后发单";
     } catch (e) {
       if (id === previewId && $("preview"))
         $("preview").innerHTML =
@@ -651,7 +683,8 @@ function schedulePreview(delay = 230) {
 }
 async function delegate() {
   if (
-    !JX.authorized() || !prepared ||
+    !JX.authorized() ||
+    !prepared ||
     posting ||
     inService(S.order) ||
     prepared.brief !== $("brief").value
@@ -714,7 +747,7 @@ function progress(o) {
     done: 4,
   }[o.state];
   if (step == null) return "";
-  return `<ol class="trail">${["已委托", "确认", "带餐", o.case?"复核":"收餐", o.state === "done" ? "完成" : "互评"].map((v, i) => `<li class="${i <= step ? "past" : ""}" ${i === step ? 'aria-current="step"' : ""}>${v}</li>`).join("")}</ol>`;
+  return `<ol class="trail">${["已委托", "确认", "带餐", o.case ? "复核" : "收餐", o.state === "done" ? "完成" : "互评"].map((v, i) => `<li class="${i <= step ? "past" : ""}" ${i === step ? 'aria-current="step"' : ""}>${v}</li>`).join("")}</ol>`;
 }
 function caption(o) {
   const other = guest ? "小满" : nameOf(o.chosen) || "同学",
@@ -763,13 +796,17 @@ function caption(o) {
         ],
     dispute: ["积分已暂停结算", "请等待人工复核。复核完成前不会放款。"],
     rate: [
-      o.ratings[S.actor] ? "已提交评价" : o.case?.outcome==="放款" ? "复核完毕，已按裁定结算" : "交接完成，积分已结算",
+      o.ratings[S.actor]
+        ? "已提交评价"
+        : o.case?.outcome === "放款"
+          ? "复核完毕，已按裁定结算"
+          : "交接完成，积分已结算",
       o.ratings[S.actor]
         ? "等对方评价后，双方才能看到彼此的反馈。"
         : "这次互助感觉如何？双方提交后才能互相看到评价。",
     ],
     done: [
-      o.case?.outcome==="放款" ? "复核完毕，已按裁定结算" : "这次互助完成了",
+      o.case?.outcome === "放款" ? "复核完毕，已按裁定结算" : "这次互助完成了",
       guest
         ? `本单已收到 ${fee} 积分。`
         : `已转出 ${fee} 积分。` +
@@ -801,11 +838,14 @@ function buttons(o) {
   else if (o.state === "rate" && !o.ratings[S.actor])
     actions = btn("评价这次互助", `rate('${S.actor}')`, "primary");
   else if (!guest && o.state === "done")
-    actions = link("查看信用变化", "credit", "primary") + link("再发一单", "new");
-  else if (!guest && term.includes(o.state)) actions = link("再发一单", "new", "primary");
+    actions =
+      link("查看信用变化", "credit", "primary") + link("再发一单", "new");
+  else if (!guest && term.includes(o.state))
+    actions = link("再发一单", "new", "primary");
   if (guest) actions += btn("互评规则", "Credit.showRules()", "sm");
   if (!guest && o.state === "rate") actions += orderEntry();
-  if (!guest) actions += btn("本单日记", "DiaryUI.openOrder('"+o.id+"')", "sm");
+  if (!guest)
+    actions += btn("本单日记", "DiaryUI.openOrder('" + o.id + "')", "sm");
   return actions ? `<div class="fd-actions actline">${actions}</div>` : "";
 }
 function ratings(o) {
@@ -842,7 +882,7 @@ function room() {
    ${ratings(o)}
    ${guest ? Credit.receipt(S.myCredit) : ""}
    ${buttons(o)}
-   ${JX.inside(o,guest)}
+   ${JX.inside(o, guest)}
    <p class="fd-desc" id="offline" hidden>连接暂时中断，正在恢复…</p>
    <div class="footrow"><small>${!guest && pending ? `已冻结 ${o.task.points} 积分 · 超时全退` : "已保存到本机"}</small><small>${esc(o.id)}</small></div>
    </section>${switcher}</div>
@@ -931,7 +971,7 @@ function duoHeader() {
   document.body.dataset.tab = "demo";
   $("dock").hidden = true;
   $("top").innerHTML =
-    `<div class="fd-inner duet-head"><a class="fd-brand" href="#overview"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("界限","privacy","sm")}${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "overview", "sm")}</div></div>`;
+    `<div class="fd-inner duet-head"><a class="fd-brand" href="#overview"><img src="/logo.svg" alt="">饭搭</a><strong>双端演示</strong><div>${link("界限", "privacy", "sm")}${link("派单记录", "audit", "sm")}${link("积分担保", "escrow", "sm")}${link("返回饭搭", "overview", "sm")}</div></div>`;
 }
 function demoAuth() {
   try {
@@ -1002,7 +1042,13 @@ function duoState(o) {
         5,
       ];
     case "done":
-      return [o.case?.outcome==="放款"?"复核完毕，已按裁定结算":"这次互助完成了", "本单已结算，双方评价已公开给彼此。", 5];
+      return [
+        o.case?.outcome === "放款"
+          ? "复核完毕，已按裁定结算"
+          : "这次互助完成了",
+        "本单已结算，双方评价已公开给彼此。",
+        5,
+      ];
     case "dispute":
       return ["积分已暂停结算", "请在「我的订单」核对争议。", 4];
     default:
@@ -1011,7 +1057,7 @@ function duoState(o) {
 }
 function demoCompose() {
   let d = loadLS(draftKey);
-  if (d && "baseOrder" in d && d.baseOrder !== (S.order?.id||null)) d=null;
+  if (d && "baseOrder" in d && d.baseOrder !== (S.order?.id || null)) d = null;
   if (!d || S.draft?.stamp >= d.stamp) d = S.draft;
   let text =
     d && (!S.order || d.stamp > S.order.created * 1000)
@@ -1027,7 +1073,7 @@ function duoBuyer(o) {
   const [title, note] = caption(o);
   return `<div><h2>${esc(title)}</h2><p class="fd-desc">${esc(note)}</p></div>
  <h3 class="duo-item">${esc(o.task.item)}</h3>${card(o.task, o.deal)}${fundLine(o)}${ratings(o)}
- ${term.includes(o.state) ? `<div class="fd-actions">${o.state === "done" ? link("查看信用变化", "credit", "primary") : ""}${btn("再演示一单", "duoFresh()", "sm")}${btn("本单日记", "DiaryUI.openOrder('"+o.id+"')", "sm")}</div>` : buttons(o)}`;
+ ${term.includes(o.state) ? `<div class="fd-actions">${o.state === "done" ? link("查看信用变化", "credit", "primary") : ""}${btn("再演示一单", "duoFresh()", "sm")}${btn("本单日记", "DiaryUI.openOrder('" + o.id + "')", "sm")}</div>` : buttons(o)}`;
 }
 function demoActions() {
   return `<div class="fd-actions duo-choice">${btn(S.order?.state === "rate" ? "在电脑补评上一单" : "用电脑接单", "duoConnect(false)", "primary lg", "duoLocal")}${btn("生成接单码", "duoConnect(true)", "", "duoQR")}</div>`;
@@ -1104,7 +1150,12 @@ async function demoView() {
       : null;
   const auth = demoAuth();
   demoPeer = null;
-  if (auth && auth.oid === o?.id && S.pair?.joined && (active(o) || o?.state === "done")) {
+  if (
+    auth &&
+    auth.oid === o?.id &&
+    S.pair?.joined &&
+    (active(o) || o?.state === "done")
+  ) {
     try {
       const peer = await api("/api/state", {}, auth.token);
       if (epoch !== demoEpoch || !demoMode()) return;
@@ -1137,15 +1188,15 @@ async function demoView() {
       : "";
   target.innerHTML = `<div class="fd-core duet">
   <section class="duo-top" aria-live="polite"><div class="fd-btw"><h1>${esc(heading)}</h1><span>${o ? esc(o.id) : "武汉大学 · 模拟带饭"}</span></div>
-    <p>${esc(note)}</p><ol>${["发单", "接单", "确认交接", o?.case?"交接异常":"送达", o?.case?"复核":"收餐", "互评"].map((t, i) => `<li class="${i < idx || o?.state === "done" ? "hit" : i === idx ? "next" : ""}">${i + 1}　${t}</li>`).join("")}</ol>
+    <p>${esc(note)}</p><ol>${["发单", "接单", "确认交接", o?.case ? "交接异常" : "送达", o?.case ? "复核" : "收餐", "互评"].map((t, i) => `<li class="${i < idx || o?.state === "done" ? "hit" : i === idx ? "next" : ""}">${i + 1}　${t}</li>`).join("")}</ol>
     </section>
   <p id="offline" hidden>连接暂时中断，正在恢复…</p>
   ${why}
   <div class="duo-grid">
    <section class="fd-card ${next ? "hot" : ""}" id="duoOwner">
-    <div class="duo-title"><div><span>发单人</span><b>小满</b><small>${S.available} 分</small></div>${btn(connected ? "发单手机已连接" : "手机发单码", "phoneDialog()", "sm", "duoPhone")}</div>${duoBuyer(o)}${JX.inside(o,false)}</section>
+    <div class="duo-title"><div><span>发单人</span><b>小满</b><small>${S.available} 分</small></div>${btn(connected ? "发单手机已连接" : "手机发单码", "phoneDialog()", "sm", "duoPhone")}</div>${duoBuyer(o)}${JX.inside(o, false)}</section>
    <section class="fd-card duo-peer ${right ? "hot" : ""}" id="duoHelper">
-    <div class="duo-title"><div><span>接单人</span><b>${esc(partner)}</b>${demoPeer ? `<small>${demoPeer.available} 分</small>` : ""}</div><small id="duoWait">${!active(o) ? "" : demoPeer ? "本机接单" : S.pair?.joined ? "设备已连接" : ""}</small></div>${duoReceiver(o)}${demoPeer?JX.inside(o,true):""}</section>
+    <div class="duo-title"><div><span>接单人</span><b>${esc(partner)}</b>${demoPeer ? `<small>${demoPeer.available} 分</small>` : ""}</div><small id="duoWait">${!active(o) ? "" : demoPeer ? "本机接单" : S.pair?.joined ? "设备已连接" : ""}</small></div>${duoReceiver(o)}${demoPeer ? JX.inside(o, true) : ""}</section>
   </div>
   <div class="duo-base"><span>只用虚拟角色和积分，所有进度自动保存到本机。</span>${link("查看订单与记录 →", "room", "sm")}</div></div>`;
   if ($("brief")) {

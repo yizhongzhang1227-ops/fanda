@@ -161,7 +161,7 @@ def drop_disclosures():
     """A new pairing cannot collect a grant from the preceding session."""
     with session() as db:
         for r in db.execute("SELECT oid, peer FROM fd_boundary_zone").fetchall():
-            boundary.log(db,r["oid"],r["peer"],"撤销","expired")
+            boundary.log(db, r["oid"], r["peer"], "撤销", "expired")
         db.execute("DELETE FROM fd_boundary_zone")
 
 
@@ -296,19 +296,19 @@ REQUESTER_ACTIONS = {
 }
 
 
-def preferences(path,d):
+def preferences(path, d):
     """Update authorizations and invalidate a pending invitation in the same transaction."""
     with pguard:
         with session() as db:
-            if path=="boundary":
-                result=boundary.owner(db,"settings",d)
+            if path == "boundary":
+                result = boundary.owner(db, "settings", d)
             else:
-                result=persona.handle(db,"/api/persona/settings",d,buyer)
-            replacement=C.reassign_blocked(db)
+                result = persona.handle(db, "/api/persona/settings", d, buyer)
+            replacement = C.reassign_blocked(db)
             boundary.clean(db)
-            if path=="boundary" and replacement:
-                result=boundary.owner(db,"state",{})
-        if replacement and pair.get("oid")==replacement["id"]:
+            if path == "boundary" and replacement:
+                result = boundary.owner(db, "state", {})
+        if replacement and pair.get("oid") == replacement["id"]:
             pair.clear()
         if replacement:
             kick(replacement)
@@ -318,31 +318,42 @@ def preferences(path,d):
 def portal(path, d, key, peerOnly, mobile_key=None):
     """Only an unpaired request on the loopback host is an operator request."""
     if path.startswith("/api/boundary/"):
-        route=path[len("/api/boundary/"):]
+        route = path[len("/api/boundary/") :]
         if key:
+
             def check():
                 with pguard:
-                    ok(mobile_key is None and pair.get('oid')==d.get('oid'),'请使用对应订单。')
-                    return check_token(pair,key,peerOnly)
-            pid=check()
-            return boundary.helper(route,d,pid,check)
+                    ok(
+                        mobile_key is None and pair.get("oid") == d.get("oid"),
+                        "请使用对应订单。",
+                    )
+                    return check_token(pair, key, peerOnly)
+
+            pid = check()
+            return boundary.helper(route, d, pid, check)
         with pguard:
-            ok(not peerOnly or mobile_key is not None,"请先配对。")
+            ok(not peerOnly or mobile_key is not None, "请先配对。")
             if mobile_key is not None:
-                ok(check_token(mobile,mobile_key,peerOnly)==buyer,'请使用发单端。')
-            ok(route in ('state','settings','resolve','test'),'此操作需要本单接单身份。')
-            if route=="settings": return preferences("boundary",d)
-            if route!='test':
-                with session() as db:return boundary.owner(db,route,d)
-            with session(False) as db: enabled=boundary.online(db)
-        idx=d.get('index')
+                ok(check_token(mobile, mobile_key, peerOnly) == buyer, "请使用发单端。")
+            ok(
+                route in ("state", "settings", "resolve", "test"),
+                "此操作需要本单接单身份。",
+            )
+            if route == "settings":
+                return preferences("boundary", d)
+            if route != "test":
+                with session() as db:
+                    return boundary.owner(db, route, d)
+            with session(False) as db:
+                enabled = boundary.online(db)
+        idx = d.get("index")
         if idx is not None:
-            ok(type(idx)==int and 0<=idx<len(boundary.CASES),'请检查样例。')
-            lines=boundary.CASES[idx][1:]
+            ok(type(idx) == int and 0 <= idx < len(boundary.CASES), "请检查样例。")
+            lines = boundary.CASES[idx][1:]
         else:
-            lines=d.get('lines')
-            ok(type(lines)==list and 1<=len(lines)<=4,'请提供一至四条虚构来信。')
-        return boundary.probe(lines,enabled)
+            lines = d.get("lines")
+            ok(type(lines) == list and 1 <= len(lines) <= 4, "请提供一至四条虚构来信。")
+        return boundary.probe(lines, enabled)
     if path in ("/api/join", "/api/mobile/join"):
         ok(not key or path == "/api/join", "请使用对应角色的二维码。")
         ok(mobile_key is None or path == "/api/mobile/join", "请使用对应角色的二维码。")
@@ -410,15 +421,20 @@ def portal(path, d, key, peerOnly, mobile_key=None):
 
 
 def buyer_portal(path, d, requester=False):
-    if path in ("/api/overview","/api/trace"):
+    if path in ("/api/overview", "/api/trace"):
         import overview
+
         with session(False) as db:
-            return overview.overview(db) if path=="/api/overview" else overview.trace(db,d.get("oid"))
+            return (
+                overview.overview(db)
+                if path == "/api/overview"
+                else overview.trace(db, d.get("oid"))
+            )
     if path == "/api/persona/settings":
-        return preferences("persona",d)
-    if path in ("/api/persona/state","/api/persona/diary"):
+        return preferences("persona", d)
+    if path in ("/api/persona/state", "/api/persona/diary"):
         with session(False) as db:
-            return persona.handle(db,path,d,buyer)
+            return persona.handle(db, path, d, buyer)
     if path.startswith("/api/dispatch/"):
         ok(not requester, "只能由本机操作台查看虚构候选。")
         with session(False) as db:
@@ -431,10 +447,12 @@ def buyer_portal(path, d, requester=False):
             return view(db, requester=requester)
     if path == "/api/credit":
         import credit
+
         with session(False) as db:
             return credit.report(db, buyer, d)
     if path == "/api/settlement":
         import settlement
+
         with session() as db:
             return settlement.statement(db, buyer)
     if path == "/api/history":
@@ -457,17 +475,20 @@ def buyer_portal(path, d, requester=False):
                     prev = C.last(db)
                     if "case" in d:
                         ok(not requester, "请在本机核对派单。")
-                    original,signature=C.requests_store.lookup(db,d)
+                    original, signature = C.requests_store.lookup(db, d)
                     if original:
-                        response=view(db,requester=requester)
-                        response["replayedOrder"]=original
+                        response = view(db, requester=requester)
+                        response["replayedOrder"] = original
                         return response
                     if "case" in d:
                         o = dispatch.publish(db, d)
                     else:
                         o = delegation.publish(db, d)
                     if signature:
-                        db.execute("UPDATE fd_receipts SET fingerprint=? WHERE oid=?", (signature, o["id"]))
+                        db.execute(
+                            "UPDATE fd_receipts SET fingerprint=? WHERE oid=?",
+                            (signature, o["id"]),
+                        )
                     if not (
                         prev
                         and prev["state"] == "rate"
@@ -552,8 +573,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("X-Frame-Options","DENY")
-        self.send_header("Permissions-Policy","geolocation=(), microphone=(), camera=()")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header(
+            "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+        )
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
@@ -574,7 +597,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.err("无权访问", 403)
         if self.path == "/api/status" and not self.ph:
             return self.send(
-                {"app": "fanda-personal", "model": bool(llm.READY), "newOrder": True, "settlement": 13, "credit": 14, "dispatch": 15, "boundary": 12, "diary": 16, "suite": "1.0.0"}
+                {
+                    "app": "fanda-personal",
+                    "model": bool(llm.READY),
+                    "newOrder": True,
+                    "settlement": 13,
+                    "credit": 14,
+                    "dispatch": 15,
+                    "boundary": 12,
+                    "diary": 16,
+                    "suite": "1.0.0",
+                }
             )
         if self.path == "/" and self.ph:
             return self.err("请扫码进入。", 403)
@@ -586,7 +619,9 @@ class Handler(BaseHTTPRequestHandler):
         }.get(self.path, self.path[1:])
         if path not in [
             "index.html",
-            "overview.js", "suite.css", "assets/ride.svg",
+            "overview.js",
+            "suite.css",
+            "assets/ride.svg",
             "app.js",
             "personal.css",
             "app.css",
@@ -598,7 +633,9 @@ class Handler(BaseHTTPRequestHandler):
             "credit.css",
             "dispatch.js",
             "dispatch.css",
-            "boundary.js", "boundary.css", "assets/jiexian.png",
+            "boundary.js",
+            "boundary.css",
+            "assets/jiexian.png",
             "settlement.js",
             "settlement.css",
             "trust.css",
@@ -653,7 +690,9 @@ class Handler(BaseHTTPRequestHandler):
         except (KeyError, IndexError, TypeError, RecursionError, OverflowError):
             return self.err("请核对必填项和授权范围。")
         except Exception:
-            print("业务请求异常，事务已结束。请检查本机数据和服务状态。", file=sys.stderr)
+            print(
+                "业务请求异常，事务已结束。请检查本机数据和服务状态。", file=sys.stderr
+            )
             return self.err("操作未完成，请刷新确认原有状态。", 500)
 
 

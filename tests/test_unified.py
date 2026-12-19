@@ -93,52 +93,108 @@ class SuiteFlow(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=len(actions)) as executor:
             return list(executor.map(run, actions))
 
+    def test_simultaneous_quotes_and_stable_order(self):
+        from threading import get_ident, Lock
+
+        entry = Barrier(3, timeout=3)
+        seen = set()
+        mutex = Lock()
+        original = C.bargain.Actor.propose
+
+        def capture(actor, t):
+            with mutex:
+                seen.add(get_ident())
+            entry.wait()
+            return original(actor, t)
+
+        with patch.object(C.bargain.Actor, "propose", capture):
+            self.begin()
+        self.assertEqual(len(seen), 3)
+        with C.session(False) as db:
+            m = C.last(db)["messages"]
+        self.assertEqual(
+            [e["from"] for e in m if e["type"] == "OFFER"],
+            [e["to"] for e in m if e["type"] == "INVITE"],
+        )
+
+    def test_trace_and_overview_scope(self):
+        peer = self.begin()
+        for path in ("trace", "overview"):
+            with self.assertRaises(ValueError):
+                peer(path, {"oid": self.oid})
+        self.assertTrue(all(self.owner("trace", {"oid": self.oid})["checks"].values()))
+        board = self.owner("overview")
+        self.assertEqual(board["total"], 1)
+        self.assertEqual(board["orders"][0]["oid"], self.oid)
+        for secret in (
+            "minPoints",
+            "fd_profile",
+            "messages",
+            "freeStart",
+            "willing",
+            "request-A",
+        ):
+            self.assertNotIn(secret, json.dumps(board))
+        with C.session() as db:
+            db.execute("DELETE FROM fd_boundary WHERE rule='consent'")
+        self.assertFalse(host("trace", {"oid": self.oid})["checks"]["授权记录"])
+
     def test_repair_invalidates_previous_disclosure(self):
-        peer=self.begin()
-        self.owner("boundary/resolve",self.consent(peer))
+        peer = self.begin()
+        self.owner("boundary/resolve", self.consent(peer))
         host("revoke")
-        replacement=self.pair()
-        self.assertEqual(replacement("boundary/poll",{"oid":self.oid})["status"],"none")
+        replacement = self.pair()
+        self.assertEqual(
+            replacement("boundary/poll", {"oid": self.oid})["status"], "none"
+        )
 
     def test_block_before_lock_reassigns(self):
-        peer=self.begin()
-        act(peer,"propose")
-        pid=peer()["actor"]
-        self.owner("persona/settings",{"blocked":[pid]})
-        with self.assertRaises(ValueError):peer()
-        self.assertNotEqual(self.pair()()["actor"],pid)
-        self.assertEqual(host("dispatch/live")["items"][0]["winner"],None)
+        peer = self.begin()
+        act(peer, "propose")
+        pid = peer()["actor"]
+        self.owner("persona/settings", {"blocked": [pid]})
+        with self.assertRaises(ValueError):
+            peer()
+        self.assertNotEqual(self.pair()()["actor"], pid)
+        self.assertEqual(host("dispatch/live")["items"][0]["winner"], None)
         self.assertIn("REASSIGN", [r["code"] for r in self.diary()["steps"]])
-        self.assertEqual(len(self.statement("held")["events"]),1)
+        self.assertEqual(len(self.statement("held")["events"]), 1)
 
     def test_block_after_lock_preserves_fulfilment(self):
-        peer=self.begin()
+        peer = self.begin()
         self.accept(peer)
-        self.owner("boundary/settings",{"fields":{"blocked":[peer()["actor"]]}})
-        self.assertIn("暂不接收",peer("boundary/ask",{"oid":self.oid,"text":"你好"})["reply"])
-        act(peer,"deliver")
-        act(host,"pay")
+        self.owner("boundary/settings", {"fields": {"blocked": [peer()["actor"]]}})
+        self.assertIn(
+            "暂不接收", peer("boundary/ask", {"oid": self.oid, "text": "你好"})["reply"]
+        )
+        act(peer, "deliver")
+        act(host, "pay")
         self.statement("paid")
 
     def test_key_conflict_rejected_after_restart(self):
-        for key in ["", "a"*51,False,["123"]]:
-            with self.assertRaises(ValueError):host("publish",plan(BRIEF,key))
-        req=plan(BRIEF,"x1")
-        oid=host("publish",req)["order"]["id"]
-        act(host,"cancel")
+        for key in ["", "a" * 51, False, ["123"]]:
+            with self.assertRaises(ValueError):
+                host("publish", plan(BRIEF, key))
+        req = plan(BRIEF, "x1")
+        oid = host("publish", req)["order"]["id"]
+        act(host, "cancel")
         C.setup()
-        with self.assertRaises(ValueError):host("publish",plan("帮我带一份米饭","x1"))
-        self.assertEqual(host("publish",req)["replayedOrder"],oid)
-        self.assertEqual(len(host("history")["orders"]),1)
+        with self.assertRaises(ValueError):
+            host("publish", plan("帮我带一份米饭", "x1"))
+        self.assertEqual(host("publish", req)["replayedOrder"], oid)
+        self.assertEqual(len(host("history")["orders"]), 1)
 
     def test_late_draft_does_not_resurrect(self):
         self.begin()
-        stale=dict(stamp=C.stamp()*1000+27,value={"brief":"旧草稿"})
-        host("draft",dict(stale,baseOrder=self.oid,next=True,value={"brief":"下一单"}))
-        act(host,"cancel")
-        self.assertTrue(host("draft",dict(stale,stamp=stale["stamp"]+1))["stale"])
+        stale = dict(stamp=C.stamp() * 1000 + 27, value={"brief": "旧草稿"})
+        host(
+            "draft",
+            dict(stale, baseOrder=self.oid, next=True, value={"brief": "下一单"}),
+        )
+        act(host, "cancel")
+        self.assertTrue(host("draft", dict(stale, stamp=stale["stamp"] + 1))["stale"])
         C.setup()
-        self.assertEqual(host()["draft"]["value"]["brief"],"下一单")
+        self.assertEqual(host()["draft"]["value"]["brief"], "下一单")
 
     def test_one_order_all_six_modules(self):
         first = self.begin()

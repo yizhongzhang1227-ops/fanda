@@ -188,7 +188,9 @@ window.FD15 = (() => {
     ${JX.consent(t)}<button class="d-main" id="d-confirm" disabled>授权并派单</button><p id="d-err"></p></div>`,
     );
     const submit = el("d-confirm");
-    submit.closest(".dp").onchange=()=>{submit.disabled=busy || !JX.authorized()};
+    submit.closest(".dp").onchange = () => {
+      submit.disabled = busy || !JX.authorized();
+    };
     submit.onclick = async (e) => {
       if (busy || !JX.authorized()) return;
       busy = true;

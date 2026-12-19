@@ -35,7 +35,10 @@ TITLES = dict(
     lock="确认交接",
     pay="本人确认放款",
     close="订单结束",
-    reassign="已撤销原邀请", dispute="争议暂停放款", ruling="人工裁定", award="裁定后放款",
+    reassign="已撤销原邀请",
+    dispute="争议暂停放款",
+    ruling="人工裁定",
+    award="裁定后放款",
     blocked="已拉黑",
     rate="触发限频",
     sensitive="饭搭隐私规则",
@@ -220,8 +223,10 @@ def audit(db, o, typ):
         "LOCK": "lock",
         "RECEIPT": "pay",
         "CANCEL": "close",
-        "REASSIGN": "reassign", "DISPUTE":"dispute", "RULING":"ruling",
-        "SETTLED":"award" if o.get("case") else None,
+        "REASSIGN": "reassign",
+        "DISPUTE": "dispute",
+        "RULING": "ruling",
+        "SETTLED": "award" if o.get("case") else None,
     }.get(typ)
     if code:
         log(db, o["id"], o.get("chosen") or buyer, "订单", code)

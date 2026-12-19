@@ -116,6 +116,7 @@ def setup():
         trust.expire_labs(db)
         persona.init(db)
         import boundary
+
         boundary.setup(db)
         requests_store.setup(db)
         # 按旧版的默认值一次性建档。保留已有的个人设置，包括接单意愿为零的档案。
@@ -146,7 +147,7 @@ def setup():
             expire(db)
 
 
-def person(db, pid):
+def person(db, pid, scores=None):
     i = int(pid[1:])
     pairs = [
         ("gui", "residence"),
@@ -189,12 +190,22 @@ def person(db, pid):
     if row:
         style = json.loads(row[0]).get("style", style)
     return dict(
-        p, id=pid, name=names[pid], style=style, credit=int(trust.credit(db, pid))
+        p,
+        id=pid,
+        name=names[pid],
+        style=style,
+        credit=int(trust.credit(db, pid) if scores is None else scores[pid]),
     )
 
 
 def people(db):
-    return [person(db, pid) for pid in names if pid != buyer]
+    # All twenty profiles in this ranking use the same settlement and rating snapshot.
+    rows = trust._mainrows(db)
+    flags = trust.flag(rows)
+    scores = {
+        pid: trust._score(rows, pid, flags)["score"] for pid in names if pid != buyer
+    }
+    return [person(db, pid, scores) for pid in names if pid != buyer]
 
 
 def saveperson(db, pid, d):
@@ -352,11 +363,19 @@ def event(db, o, typ, src, dst, data, engine="规则", roundNo=0, peer=None):
         voice = t["style"] if src == buyer else (participant(o, src) or {}).get("style")
         if voice in journal.STYLES:
             rec["voice"] = voice
-            word = journal.followup(o["messages"], dst, data, roundNo) if typ == "COUNTER" else typ
-            rec["data"] = {**data, "say": journal.speak(word, voice, data.get("choice"))}
+            word = (
+                journal.followup(o["messages"], dst, data, roundNo)
+                if typ == "COUNTER"
+                else typ
+            )
+            rec["data"] = {
+                **data,
+                "say": journal.speak(word, voice, data.get("choice")),
+            }
     o["messages"].append(rec)
     import boundary
-    boundary.audit(db,o,typ)
+
+    boundary.audit(db, o, typ)
     diary = {
         "PUBLISH": "posted",
         "LOCK": "confirmed",
@@ -573,25 +592,46 @@ def shortlist(rows, allowed=lambda p: True):
 
 
 def explain(p):
-    return {k: p[k] for k in (
-        "id", "name", "score", "scores", "reason", "eta", "slack",
-        "pickupMinutes", "detour", "willing", "credit",
-    )}
+    return {
+        k: p[k]
+        for k in (
+            "id",
+            "name",
+            "score",
+            "scores",
+            "reason",
+            "eta",
+            "slack",
+            "pickupMinutes",
+            "detour",
+            "willing",
+            "credit",
+        )
+    }
 
 
 def prepare(db, o, rows=None):
     t = o["task"]
     if rows is None:
         rows = rank(db, t, o["asked"])
-    out = shortlist(rows, lambda p: p["id"] not in o["asked"] and
-                    guard(db, p["id"], buyer, t["item"], True)["ok"])
+    out = shortlist(
+        rows,
+        lambda p: (
+            p["id"] not in o["asked"]
+            and guard(db, p["id"], buyer, t["item"], True)["ok"]
+        ),
+    )
     if not out:
         cancel(db, o, "没有其他合适的顺路同学，冻结积分已全额退回。")
         return
-    o.setdefault("dispatch", []).append({
-        "batch": o["batch"] + 1, "eligible": len(rows),
-        "people": [explain(p) for p in out], "time": stamp(),
-    })
+    o.setdefault("dispatch", []).append(
+        {
+            "batch": o["batch"] + 1,
+            "eligible": len(rows),
+            "people": [explain(p) for p in out],
+            "time": stamp(),
+        }
+    )
     o.update(
         pool=out,
         count=len(rows),
@@ -659,7 +699,9 @@ def launch(db, d):
     if d.get("request") is not None:
         requests_store.validate(d["request"])
         o["request"] = d["request"]
-        db.execute("INSERT INTO fd_receipts VALUES(?,?,?)", (d["request"],o["id"],None))
+        db.execute(
+            "INSERT INTO fd_receipts VALUES(?,?,?)", (d["request"], o["id"], None)
+        )
     rows = rank(db, t)
     ok(
         rows,
@@ -729,18 +771,18 @@ def resume(db, o):
 
 
 def reassign_blocked(db):
-    o=last(db)
-    if not o or o["state"] not in ("options","review"):
+    o = last(db)
+    if not o or o["state"] not in ("options", "review"):
         return None
-    peer=o["chosen"]
-    if peer not in persona.settings(db,buyer)["blocked"]:
+    peer = o["chosen"]
+    if peer not in persona.settings(db, buyer)["blocked"]:
         return None
     if expired(o):
-        cancel(db,o,"委托已超时，积分已退回。",True)
+        cancel(db, o, "委托已超时，积分已退回。", True)
         return o
-    event(db,o,"REASSIGN",buyer,peer,{},"授权变更")
-    next_peer(db,o,peer)
-    save(db,o)
+    event(db, o, "REASSIGN", buyer, peer, {}, "授权变更")
+    next_peer(db, o, peer)
+    save(db, o)
     return o
 
 
@@ -940,7 +982,10 @@ def mutate(db, d, actor, admin=False):
         finish(db, o, o["deal"]["points"])
     elif act == "dispute" and st in ["delivery", "receipt"] and actor in (buyer, peer):
         reason = d.get("reason", "交接异常")
-        ok(reason in ("未收到餐品", "餐品不符", "交接异常", "送达待核实"), "请选择有效的争议原因")
+        ok(
+            reason in ("未收到餐品", "餐品不符", "交接异常", "送达待核实"),
+            "请选择有效的争议原因",
+        )
         trust.dispute(db, oid)
         o["case"] = dict(reason=reason, opened=stamp(), by=actor)
         o["state"] = "dispute"
@@ -956,11 +1001,26 @@ def mutate(db, d, actor, admin=False):
     elif act in ("resolve_refund", "resolve_pay") and admin and st == "dispute":
         ok(d.get("confirm") is True, "需要模拟裁判本人确认")
         ruling = d.get("basis", "人工核实")
-        ok(ruling in ("人工核实", "双方确认未交付", "双方确认已交付", "双方协商一致", "核实接单人未履约"), "请选择有效的裁定依据")
-        ok(ruling != ("双方确认未交付" if act == "resolve_pay" else "双方确认已交付"), "裁定与交付情况不一致")
+        ok(
+            ruling
+            in (
+                "人工核实",
+                "双方确认未交付",
+                "双方确认已交付",
+                "双方协商一致",
+                "核实接单人未履约",
+            ),
+            "请选择有效的裁定依据",
+        )
+        ok(
+            ruling != ("双方确认未交付" if act == "resolve_pay" else "双方确认已交付"),
+            "裁定与交付情况不一致",
+        )
         ok(act == "resolve_refund" or ruling != "核实接单人未履约", "未履约不能放款")
         o.setdefault("case", {"reason": "交接异常"}).update(
-            closed=stamp(), basis=ruling, outcome="退款" if act == "resolve_refund" else "放款"
+            closed=stamp(),
+            basis=ruling,
+            outcome="退款" if act == "resolve_refund" else "放款",
         )
         event(
             db,

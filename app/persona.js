@@ -64,7 +64,7 @@
       },
     };
   const theme = (s) => themes[s] || themes.温柔;
-  const face = s => DiaryUI.face(s);
+  const face = (s) => DiaryUI.face(s);
   async function png(svg) {
     let img = new Image(),
       src = URL.createObjectURL(
@@ -99,9 +99,12 @@
       .map((n) => String(n).padStart(2, "0"))
       .join(":");
   function select(label, key, options, value) {
-    const opts = options.map(([id, name]) =>
-      `<option value="${E(id)}" ${id === value ? "selected" : ""}>${E(name)}</option>`,
-    ).join("");
+    const opts = options
+      .map(
+        ([id, name]) =>
+          `<option value="${E(id)}" ${id === value ? "selected" : ""}>${E(name)}</option>`,
+      )
+      .join("");
     return `<label class="pp-field" for="pp-${key}">${label}
       <select name="${key}" id="pp-${key}">${opts}</select></label>`;
   }
@@ -114,10 +117,12 @@
   function profile(v) {
     const a = v.settings,
       places = v.spots.map((p) => [p.id, p.name]),
-      modelHint = window.fandaHasModel === true
-        ? "默认在本机处理。开启后，仅将模拟时间、积分、轮次和本机建议发给模型服务。服务不可用时自动回到本地。"
-        : "当前未配置模型，使用本地规则。开启并配置服务后，仅向模型发送模拟时间、积分、轮次和本机建议。";
-    return title("我的助手", "记住平时的习惯，下次只管说想吃什么。") +
+      modelHint =
+        window.fandaHasModel === true
+          ? "默认在本机处理。开启后，仅将模拟时间、积分、轮次和本机建议发给模型服务。服务不可用时自动回到本地。"
+          : "当前未配置模型，使用本地规则。开启并配置服务后，仅向模型发送模拟时间、积分、轮次和本机建议。";
+    return (
+      title("我的助手", "记住平时的习惯，下次只管说想吃什么。") +
       `<form class="pp-prefs" novalidate>
         <fieldset class="pp-form-body">
           <div class="pp-settings">
@@ -126,7 +131,12 @@
               <div class="pp-fields pp-gap">
                 ${select("取餐点", "pickup", places, a.pickup)}
                 ${select("公共交接点", "dest", places, a.dest)}
-                ${select("口味偏好", "taste", v.tastes.map((s) => [s, s || "无特别要求"]), a.taste)}
+                ${select(
+                  "口味偏好",
+                  "taste",
+                  v.tastes.map((s) => [s, s || "无特别要求"]),
+                  a.taste,
+                )}
                 <label class="pp-field" for="pp-deadline">最晚送达
                   <input id="pp-deadline" name="deadline" type="time" required value="${clock(a.deadline)}" min="${clock(v.minDeadline)}" max="${clock(v.maxDeadline)}">
                 </label>
@@ -147,9 +157,16 @@
             <section class="pp-section">
               <h3>豚豚性格</h3>
               <div class="pp-tone-grid pp-gap" role="group" aria-label="豚豚性格">
-                ${v.styles.map((s, i) => `<button type="button" class="pp-tone" data-pp="style/${i}" ${mode(a.style === s)}>
+                ${v.styles
+                  .map(
+                    (
+                      s,
+                      i,
+                    ) => `<button type="button" class="pp-tone" data-pp="style/${i}" ${mode(a.style === s)}>
                   <span style="background:${theme(s).bg}">${face(s)}</span>${E(s)}
-                </button>`).join("")}
+                </button>`,
+                  )
+                  .join("")}
               </div>
               <div class="pp-note" aria-live="polite"><small>语气示例</small><p data-pp-blurb>${E(theme(a.style).blurb)}</p></div>
               ${toggle("useModel", "使用可选模型", modelHint, a.useModel)}
@@ -161,14 +178,22 @@
               <section>
                 ${toggle("shareBlock", "允许询问生活区", "仅在单独授权后可告知模拟区域「" + v.zone + "」，不提供具体住址。", a.shareBlock)}
                 ${toggle("sharePreference", "允许询问优先项", "可向其他助手说明你的优先项，不公开积分上限。", a.sharePreference)}
-                ${select("同一人每分钟最多邀请", "limit", v.limits.map((n) => [n, n + " 次"]), a.limit)}
+                ${select(
+                  "同一人每分钟最多邀请",
+                  "limit",
+                  v.limits.map((n) => [n, n + " 次"]),
+                  a.limit,
+                )}
               </section>
               <section class="pp-blocks">
                 <h4>屏蔽名单</h4>
                 <p class="pp-muted">勾选后保存，助手会避开这些虚拟同学。</p>
-                <div class="pp-block-grid pp-gap">${v.peers.map((p) =>
-                  `<label><input type="checkbox" name="blocked" value="${E(p.id)}" ${a.blocked.includes(p.id) ? "checked" : ""}>${E(p.name)}</label>`,
-                ).join("")}</div>
+                <div class="pp-block-grid pp-gap">${v.peers
+                  .map(
+                    (p) =>
+                      `<label><input type="checkbox" name="blocked" value="${E(p.id)}" ${a.blocked.includes(p.id) ? "checked" : ""}>${E(p.name)}</label>`,
+                  )
+                  .join("")}</div>
               </section>
             </div>
           </details>
@@ -178,7 +203,8 @@
             <button type="submit" data-pp="save" class="pp-main">保存偏好</button>
           </div>
         </fieldset>
-      </form>`;
+      </form>`
+    );
   }
 
   function readForm(form, v) {
@@ -194,20 +220,32 @@
     }
     if (value("pickup") === value("dest"))
       fail("dest", "取餐点和公共交接点不能相同。");
-    if (!Number.isInteger(deadline) || deadline < v.minDeadline || deadline > v.maxDeadline)
-      fail("deadline", `最晚送达时间须在当天 ${clock(v.minDeadline)} 至 ${clock(v.maxDeadline)} 之间。`);
+    if (
+      !Number.isInteger(deadline) ||
+      deadline < v.minDeadline ||
+      deadline > v.maxDeadline
+    )
+      fail(
+        "deadline",
+        `最晚送达时间须在当天 ${clock(v.minDeadline)} 至 ${clock(v.maxDeadline)} 之间。`,
+      );
     if (!Number.isInteger(points) || points < 1 || points > v.maxPoints)
       fail("points", `积分上限须为 1 到 ${v.maxPoints} 的整数。`);
     if (!Number.isInteger(ideal) || ideal < 1 || ideal > points)
       fail("ideal", "理想积分须为正整数，不能超过积分上限。");
-    const picked = (key) => Number(
-      form.querySelector(`[data-pp^="${key}/"][aria-pressed="true"]`).dataset.pp.split("/")[1],
-    );
+    const picked = (key) =>
+      Number(
+        form
+          .querySelector(`[data-pp^="${key}/"][aria-pressed="true"]`)
+          .dataset.pp.split("/")[1],
+      );
     return {
       pickup: value("pickup"),
       dest: value("dest"),
       taste: value("taste"),
-      deadline, ideal, points,
+      deadline,
+      ideal,
+      points,
       style: v.styles[picked("style")],
       preference: v.prefs[picked("pref")],
       useModel: data.has("useModel"),
@@ -219,19 +257,24 @@
   }
 
   async function mount(container, api, kind = "privacy", actor = "P00") {
-    if (typeof container === "string") container = document.querySelector(container);
+    if (typeof container === "string")
+      container = document.querySelector(container);
     if (!container) return;
     const root = document.createElement("div");
     root.className = "ffp";
     container.replaceChildren(root);
     const $ = (s) => root.querySelector(s);
     const get = (p, d = {}) => api("/api/persona/" + p, d);
-    let state, busy = false;
+    let state,
+      busy = false;
     root.innerHTML = '<div class="pp-empty">正在读取本机记录…</div>';
-    function render() {root.innerHTML=profile(state)}
+    function render() {
+      root.innerHTML = profile(state);
+    }
     function error(msg) {
       if (!$("[data-pp-error]"))
-        root.innerHTML = '<div class="pp-alert" role="alert" data-pp-error></div>';
+        root.innerHTML =
+          '<div class="pp-alert" role="alert" data-pp-error></div>';
       const alert = $("[data-pp-error]");
       alert.hidden = false;
       alert.textContent = msg || "请求未完成，请再试一次。";
@@ -253,14 +296,18 @@
       root.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (busy) return;
-        const form = e.target, fields = $("fieldset");
+        const form = e.target,
+          fields = $("fieldset");
         try {
           busy = true;
           const input = readForm(form, state);
           // Do not replace unchanged settings that the owner updated on another device.
-          const patch = Object.fromEntries(Object.entries(input).filter(([k, x]) =>
-            JSON.stringify(x) !== JSON.stringify(state.settings[k]),
-          ));
+          const patch = Object.fromEntries(
+            Object.entries(input).filter(
+              ([k, x]) =>
+                JSON.stringify(x) !== JSON.stringify(state.settings[k]),
+            ),
+          );
           const advanced = $("details").open;
           fields.disabled = true;
           $("[data-pp-error]").hidden = true;
@@ -270,8 +317,15 @@
           render();
           $("details").open = advanced;
           $("[data-pp-status]").textContent = "已保存到本机，下次委托时生效。";
-          window.dispatchEvent(new CustomEvent("preferences-saved", { detail: v.settings }));
-          root.dispatchEvent(new CustomEvent("persona-updated", { bubbles: true, detail: v.settings }));
+          window.dispatchEvent(
+            new CustomEvent("preferences-saved", { detail: v.settings }),
+          );
+          root.dispatchEvent(
+            new CustomEvent("persona-updated", {
+              bubbles: true,
+              detail: v.settings,
+            }),
+          );
         } catch (err) {
           $("[data-pp-status]").textContent = "尚未保存";
           error(err.message);

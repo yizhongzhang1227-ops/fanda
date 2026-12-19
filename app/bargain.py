@@ -1,6 +1,8 @@
 """私人助手只交换可行的结构化方案。原始档案、授权、评估和排序保留在本机。"""
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from llm import BAD, CLOCK, MODEL, clock, minutes, model
 
@@ -186,6 +188,7 @@ def run(t, persons, emit, live, cached=None):
     buyer = Actor({}, online, live)
     offers = {}
     helpers = {p["id"]: Actor(p, online, live) for p in persons}
+    pending = []
     for p in persons:
         pid = p["id"]
         if cached and pid in cached:
@@ -194,9 +197,29 @@ def run(t, persons, emit, live, cached=None):
                 continue
             except (TypeError, KeyError, ValueError):
                 pass
-        d, src = helpers[pid].propose(t)
-        offers[pid] = d
-        emit("OFFER", pid, "P00", d, src, 0)
+        pending.append(pid)
+
+    # One actor per candidate. No database handle crosses a thread boundary.
+    # Write in invitation order so reply timing never affects ranking or the audit trail.
+    if pending:
+        if len(pending) > 3:
+            raise ValueError("每批最多三位候选。")
+        ready = Barrier(len(pending), timeout=5)
+
+        def quote(pid):
+            ready.wait()
+            return helpers[pid].propose(t)
+
+        with ThreadPoolExecutor(
+            max_workers=len(pending), thread_name_prefix="fanda-quote"
+        ) as pool:
+            replies = {pid: pool.submit(quote, pid) for pid in pending}
+            for pid, future in replies.items():
+                d, src = future.result()
+                if not live():
+                    raise InterruptedError
+                offers[pid] = d
+                emit("OFFER", pid, "P00", d, src, 0)
 
     p = min(persons, key=lambda x: priority(t, x, offers[x["id"]]))
     peer = p["id"]

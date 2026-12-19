@@ -28,8 +28,8 @@ FEATURES = {
 }
 # The application uses positional INSERTs, so check the column order too.
 COLUMNS = {
-    "fd_schema":"component version",
-    "fd_receipts":"token oid fingerprint",
+    "fd_schema": "component version",
+    "fd_receipts": "token oid fingerprint",
     "fd_orders": "oid data",
     "fd_profile": "pid data",
     "fd_drafts": "key stamp value",
@@ -104,7 +104,9 @@ def inspect(path, snapshot=False):
                 raise Problem("列结构不兼容，请使用相同版本的工程。")
         if not db.execute("SELECT 1 FROM tr_wallet WHERE pid='P00'").fetchone():
             raise Problem("账户尚未初始化。")
-        if db.execute("SELECT version FROM fd_schema WHERE component='suite'").fetchone() != (1,):
+        if db.execute(
+            "SELECT version FROM fd_schema WHERE component='suite'"
+        ).fetchone() != (1,):
             raise Problem("整合版库版本不兼容。")
         checks = (
             "SELECT 1 FROM fd_receipts r LEFT JOIN fd_orders o USING(oid) WHERE o.oid IS NULL",
