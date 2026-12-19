@@ -1,5 +1,9 @@
 # T02 第 14 题　饭搭 · 互评信用
 
+**[打开完整交互网页，直达第 14 题](https://yizhongzhang1227-ops.github.io/fanda/#credit)**　·　[直接播放本题实录](https://yizhongzhang1227-ops.github.io/fanda/14/Fanda-14.mp4)
+
+首次进入会加载浏览器内的 Python 环境。仅用虚构信息。网页把数据保存在当前浏览器，支持同机双角色，助手按顺序报价。原始 Python 工程保留多线程报价、独立手机配对和可选模型接口。实录使用原始工程。
+
 **[观看或下载第 14 题独立演示](https://raw.githubusercontent.com/yizhongzhang1227-ops/fanda/review-20261219/14/Fanda-14.mp4)**　·　[源码 4f7212e](https://github.com/yizhongzhang1227-ops/fanda/tree/4f7212e779e28a42e6720ce09d6fe54f1ed2e2e9)　·　[启动步骤](https://github.com/yizhongzhang1227-ops/fanda/blob/4f7212e779e28a42e6720ce09d6fe54f1ed2e2e9/README.md)
 
 [一页信用规则](guide.pdf)
