@@ -1,0 +1,162 @@
+"use strict";
+const mobileOwner = new URLSearchParams(location.search).get("role")==="mobile";
+const phoneMedia = window.matchMedia("(max-width: 760px)");
+const compact = () => mobileOwner || phoneMedia.matches;
+const glyphs = {
+  home: "M3 10 12 3 21 10V20H15V14H9V20H3Z",
+  room: "M7 5H5V21H19V5H17 M9 3H15V7H9Z M8 11H16 M8 15H13",
+  map: "M3 5 9 3 15 5 21 3V19L15 21 9 19 3 21Z M9 3V19 M15 5V21",
+  escrow:
+    "M20 7H5A2 2 0 0 1 5 3H17V7 M3 5V19A2 2 0 0 0 5 21H20V7 M21 12H15V16H21Z",
+  personality: "M16 7A4 4 0 1 1 8 7A4 4 0 0 1 16 7 M4 21V19A8 6 0 0 1 20 19V21",
+  privacy: "M12 2 4 5V11Q4 18 12 22Q20 18 20 11V5Z M8 11L11 14 16 9",
+  diary: "M4 3H19V21H4Z M8 3V21 M11 8H16 M11 12H15",
+  credit: "M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z",
+  phone: "M6 2 H18 V22 H6 Z M11 18H13",
+};
+function glyph(k) {
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k === "dispatch" ? "map" : k]}"/></svg>`;
+}
+function mobileNav() {
+  let nav = $("dock");
+  nav.hidden = guest;
+  if (guest) return;
+  nav.innerHTML = [
+    ["home", "带饭"],
+    ["room", "订单"],
+    mobileOwner ? ["map", "路线"] : ["dispatch", "匹配"],
+    ["escrow", "积分"],
+    ["personality", "我的"],
+  ]
+    .map(([k, s]) => {
+      const now =
+        page === k ||
+        (k === "personality" && ["privacy", "credit", "diary"].includes(page));
+      return `<a href="#${k}" ${now ? 'aria-current="page"' : ""}>${glyph(k)}<span>${s}</span>${k === "room" && active(S.order) ? "<i></i>" : ""}</a>`;
+    })
+    .join("");
+}
+function mobileHeader() {
+  document.body.classList.toggle("is-phone", compact());
+  document.body.classList.toggle("is-peer", guest);
+  document.body.dataset.tab = page;
+  mobileNav();
+  if (!compact()) return false;
+  const who = guest
+    ? "接单人 · " + S.name
+    : mobileOwner
+      ? "小满 · 发单端"
+      : "校园互助";
+  $("top").innerHTML =
+    `<div class="m-head"><a href="${guest ? "#peer" : "#overview"}" class="m-brand" aria-label="饭搭总览"><img src="./logo.svg" width="34" height="34" alt="">饭搭</a>
+ <span class="m-who${mobileOwner ? " is-owner" : ""}">${esc(who)}</span>
+ ${appearancePicker()}
+ <span class="m-credit">${glyph("escrow")} ${S.available} 分</span>
+ ${!guest && !mobileOwner ? btn("配对", "chooseDevice()", "sm") : ""}</div>`;
+  return true;
+}
+function chooseDevice() {
+  modal(
+    "连接另一部设备",
+    `<p class="fd-desc">每个角色在同一浏览器的独立窗口中操作。</p><div class="fd-actions">${btn("发单窗口", "phoneDialog()", "primary")}${btn("接单窗口", "pairing()")}${link("双端演示", "demo")}</div>`,
+  );
+}
+async function phoneDialog() {
+  if (guest || mobileOwner) return;
+  try {
+    let current = (await api("/api/state")).mobile;
+    modal("发单窗口",`<p class="fd-desc">在本浏览器打开独立的发单人窗口。可从那里发起委托、确认交接和收餐。角色邀请只能使用一次，重新打开将替换原连接。</p>
+    <div class="fd-actions">${current?btn("解除发单端","removePhone()","danger sm"):""}${btn("创建发单窗口","makePhone(false)","primary","mobileQR")}</div><div id="mobilePairArea"></div>`);
+  } catch (e) {
+    error(e);
+  }
+}
+async function makePhone(lan) {
+  try {
+    const j = await api("/api/mobile/pair", { lan });
+    if (!$("mobilePairArea")) return;
+    $("mobilePairArea").innerHTML =
+      `<div class="fd-sep"></div><div class="qr" id="requestQR"></div>
+  <p class="fd-desc" id="ownerNote">${j.lan ? "用手机相机扫码，在浏览器中打开。" : lan ? "未找到可用的局域网地址。可打开本机预览。" : "打开窄屏窗口，在电脑上体验发单端。"}</p>
+  <div class="fd-btw">${chip("发单人 · 小满")}<a class="fd-link sm" id="openOwner" target="_blank" rel="noopener" href="${esc(j.local)}">本机打开发单端 ↗</a></div>`;
+    if (j.lan) {
+      const code = qrcode(0, "M");
+      code.addData(j.url);
+      code.make();
+      $("requestQR").innerHTML = code.createSvgTag({
+        cellSize: 6,
+        margin: 24,
+        scalable: true,
+      });
+    }
+    let a = $("openOwner");
+    a.onclick = (e) => {
+      e.preventDefault();
+      window.open(j.local, "_blank", "popup,width=404,height=844,noopener");
+    };
+    S.mobile = j;
+    header();
+  } catch (e) {
+    error(e);
+  }
+}
+async function removePhone() {
+  try {
+    await api("/api/mobile/revoke");
+    closeM();
+    await render();
+    toast("发单窗口已断开。");
+  } catch (e) {
+    error(e);
+  }
+}
+function mobileHero() {
+  return `<div class="m-hero"><div><small>武汉大学　·　文理学部</small><h1>顺路，带份饭</h1><p>报个菜名，剩下交给豚豚。</p></div><button type="button" aria-label="查看饭搭宣传图" onclick="poster()"><img alt="" src="./assets/poster.svg"></button></div>`;
+}
+function mobileLinks(keys) {
+  return keys
+    .map(
+      (k) =>
+        `<a href="#${k}" class="${page === k ? "selected" : ""}">${glyph(k)}<span>${esc(titles[k])}</span></a>`,
+    )
+    .join("");
+}
+async function beginMobile() {
+  let key = new URLSearchParams(location.hash.slice(1)).get("pair");
+  if (key) {
+    try {
+      let j = await api("/api/mobile/join", { key });
+      ownerToken = j.token;
+      sessionStorage.setItem("fanda.open.mobileToken", ownerToken);
+    } finally {
+      history.replaceState(null,"",location.pathname+"?role=mobile");
+    }
+  }
+  if (!ownerToken)
+    throw Error("请从总览打开新的发单窗口。");
+}
+phoneMedia.addEventListener("change", () => {
+  if (S && !mobileOwner) {
+    if (page === "dispatch" || page === "overview") return header();
+    if (
+      ["demo", "privacy", "room"].includes(page) ||
+      (page === "home" && $("brief"))
+    ) {
+      header();
+      return;
+    }
+    if (["personality", "diary", "escrow", "credit"].includes(page)) {
+      header();
+      const old = target.querySelector(".fd-tabs,.m-links");
+      if (old)
+        old.outerHTML = subnav(
+          page === "escrow"
+            ? ["escrow", "credit"]
+            : ["personality", "privacy", "diary", "credit"],
+        );
+      return;
+    }
+    if (page === "home" && $("brief")) saveDraft();
+    render();
+  }
+});

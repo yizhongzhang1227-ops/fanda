@@ -1,0 +1,485 @@
+/* 局限在个人设置和日记模块，保留独立挂载能力。 */
+.ffp {
+  --p-text: var(--fdink, #16392e);
+  --p-green: var(--fdg, #155c44);
+  --p-muted: var(--look-muted, #526d61);
+  --p-line: var(--fdb, #dce6da);
+  --p-soft: var(--look-subtle, #f2f6ed);
+  color: var(--p-text);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  width: 100%;
+  min-width: 0;
+}
+.ffp *, .ffp *::after {
+  box-sizing: border-box;
+}
+.ffp :is(h2, h3, h4, p, ol, fieldset) {
+  margin: 0;
+  padding: 0;
+}
+.ffp h2 {
+  font-size: clamp(21px, 2.4vw, 29px);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  font-weight: 750;
+}
+.ffp h3 {
+  font-size: 18px;
+  font-weight: 680;
+}
+.ffp h4 {
+  font-size: 15px;
+  font-weight: 660;
+}
+.ffp small, .ffp .pp-muted {
+  font-size: 13px;
+  color: var(--p-muted);
+  line-height: 1.65;
+}
+.ffp .pp-notch {
+  display: inline-block;
+  border-radius: 8px;
+  background: var(--look-subtle, #dff2e4);
+  color: var(--look-text, #145b3d);
+  font-size: 12px;
+  font-weight: 620;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.ffp .pp-title, .ffp .pp-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 0 16px;
+}
+.ffp .pp-title p {
+  margin-top: 4px;
+  color: var(--p-muted);
+  font-size: 14px;
+}
+.ffp .pp-section, .ffp .pp-layout > aside {
+  border: 1px solid var(--p-line);
+  border-radius: 19px;
+  background: var(--look-surface, white);
+  padding: clamp(15px, 2vw, 23px);
+  box-shadow: 0 2px 6px #0b493006;
+  min-width: 0;
+}
+.ffp .pp-layout, .ffp .pp-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.ffp .pp-layout {
+  grid-template-columns: minmax(0, 1.37fr) minmax(306px, 1fr);
+  align-items: start;
+}
+.ffp .pp-gap {
+  margin-top: 12px;
+}
+.ffp .pp-gap2 {
+  margin-top: 18px;
+}
+.ffp .pp-rule {
+  border-top: 1px solid var(--p-line);
+  margin: 16px 0;
+}
+.ffp .pp-empty {
+  font-size: 14px;
+  padding: 17px;
+  background: var(--look-subtle, #f7f8f4);
+  border: 1px dashed var(--look-line, #c9d8ca);
+  border-radius: 13px;
+  color: var(--p-muted);
+}
+.ffp button, .ffp select, .ffp .pp-field input {
+  appearance: auto;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--p-text);
+  background: var(--look-surface, #fff);
+  border: 1px solid var(--look-line, #cfded4);
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ffp :is(button, select):hover {
+  border-color: var(--look-strong, #409776);
+  background: var(--look-tint, #f3f9f3);
+}
+.ffp :is(input, button, select, summary, a):focus-visible {
+  outline: 3px solid #ebad4f;
+  outline-offset: 2px;
+}
+.ffp button[aria-pressed="true"] {
+  border-color: var(--p-green);
+  background: var(--look-tint, #edf7ec);
+  color: var(--p-green);
+  box-shadow: inset 0 0 0 1px var(--p-green);
+}
+.ffp button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.ffp button.pp-main {
+  background: var(--p-green);
+  border-color: var(--p-green);
+  color: var(--look-on-accent, white);
+  font-weight: 620;
+  padding: 10px 24px;
+}
+.ffp button.pp-main:hover {
+  background: var(--look-hover, #0d4531);
+}
+.ffp .pp-mini {
+  font-size: 13px;
+  padding: 6px 11px;
+}
+.ffp .pp-full, .ffp .pp-field select, .ffp .pp-field input {
+  width: 100%;
+}
+.ffp .pp-form-body {
+  border: 0;
+  min-width: 0;
+}
+.ffp .pp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 12px 15px;
+}
+.ffp .pp-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ffp .pp-field :is(select, input) {
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.4;
+  height: 44px;
+  cursor: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ffp .pp-field select {
+  cursor: pointer;
+}
+.ffp .pp-field input[type=time]::-webkit-date-and-time-value {
+  text-align: left;
+}
+.ffp .pp-toggle {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  cursor: pointer;
+}
+.ffp .pp-toggle small {
+  display: block;
+  margin-top: 3px;
+}
+.ffp .pp-toggle input.pp-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 27px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 15px;
+  background: var(--look-strong, #b0c3ba);
+  transition: background .16s;
+  cursor: pointer;
+}
+.ffp .pp-switch::after {
+  content: "";
+  position: absolute;
+  width: 21px;
+  height: 21px;
+  left: 3px;
+  top: 3px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #143d2c30;
+}
+.ffp .pp-toggle input.pp-switch:checked {
+  background: var(--p-green);
+}
+.ffp .pp-switch:checked::after {
+  left: 22px;
+}
+.ffp .pp-advanced {
+  margin-top: 16px;
+}
+.ffp .pp-advanced summary {
+  cursor: pointer;
+  color: var(--p-green);
+  font-weight: 650;
+}
+.ffp .pp-advanced .pp-toggle {
+  border-bottom: 1px solid var(--p-line);
+}
+.ffp .pp-advanced .pp-field {
+  margin-top: 12px;
+}
+.ffp .pp-blocks {
+  padding-top: 12px;
+}
+.ffp .pp-block-grid {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(77px, 1fr));
+}
+.ffp .pp-block-grid label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--p-soft);
+  font-size: 14px;
+  cursor: pointer;
+}
+.ffp .pp-block-grid label input[type=checkbox] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--p-green);
+}
+.ffp .pp-submit {
+  padding: 15px 0 0;
+  font-size: 14px;
+  color: var(--p-green);
+}
+.ffp .pp-tone-grid, .ffp .pp-picker, .ffp .pp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+}
+.ffp .pp-tone-grid button.pp-tone {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 5px;
+  border-radius: 14px;
+  padding: 6px;
+  font-weight: 600;
+}
+.ffp .pp-tone span {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+}
+.ffp .pp-tone svg {
+  width: 86%;
+  max-width: 125px;
+  height: auto;
+}
+.ffp .pp-picker {
+  gap: 4px;
+  padding: 4px;
+  background: var(--look-tint, #e6ece3);
+  border-radius: 13px;
+}
+.ffp .pp-picker button {
+  background: none;
+  border: none;
+  padding-inline: 4px;
+  color: var(--p-muted);
+}
+.ffp .pp-picker button[aria-pressed=true], .ffp .pp-tabs button[aria-pressed=true] {
+  background: var(--p-green);
+  color: var(--look-on-accent, white);
+}
+.ffp .pp-note {
+  border-radius: 12px;
+  background: var(--p-soft);
+  padding: 13px 15px;
+  margin-top: 14px;
+}
+.ffp .pp-note p {
+  font-size: 14px;
+  margin-top: 3px;
+}
+.ffp .pp-first {
+  text-align: center;
+}
+.ffp .pp-first svg {
+  width: 140px;
+  margin: 1em auto;
+}
+.ffp .pp-first a {
+  display: inline-block;
+  padding: 12px;
+  color: var(--p-green);
+  font-weight: 660;
+}
+.ffp .pp-message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  background: var(--p-soft);
+  border-radius: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ffp .pp-message > svg {
+  width: 60px;
+  height: 58px;
+  flex: none;
+}
+.ffp .pp-timeline {
+  list-style: none;
+  margin: 10px 0 0;
+}
+.ffp .pp-timeline li {
+  display: grid;
+  grid-template-columns: 45px 11px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf0ea;
+}
+.ffp .pp-timeline time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-muted);
+}
+.ffp .pp-timeline i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #8dc0a3;
+  border-radius: 10px;
+}
+.ffp .pp-timeline li:last-child {
+  border-bottom: none;
+}
+.ffp .pp-timeline li:last-child i {
+  background: #e9a531;
+}
+.ffp .pp-timeline b {
+  color: var(--p-green);
+  font-size: 13px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.ffp .pp-art {
+  max-width: 405px;
+  width: 100%;
+  margin: 0 auto;
+  box-shadow: 0 12px 25px #1c4f3314;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--p-line);
+}
+.ffp .pp-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ffp .pp-download {
+  max-width: 405px;
+  margin: 14px auto 0;
+}
+.ffp .pp-download button {
+  width: 100%;
+}
+.ffp .pp-download small {
+  display: block;
+  margin-top: 7px;
+}
+.ffp .pp-alert {
+  color: var(--look-warning, #944523);
+  background: var(--look-warning-bg, #fff3de);
+  border-radius: 10px;
+  padding: 9px 13px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.ffp [hidden] {
+  display: none !important;
+}
+@media (max-width: 960px) {
+  .ffp .pp-timeline li {
+    grid-template-columns: 44px 10px minmax(0,1fr);
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .ffp .pp-timeline b {
+    grid-column: 3;
+  }
+  .ffp .pp-timeline b:empty {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .ffp .pp-settings, .ffp .pp-layout {
+    grid-template-columns: minmax(0,1fr);
+    gap: 12px;
+  }
+  .ffp .pp-message > svg {
+    width: 46px;
+    height: 46px;
+  }
+  .ffp .pp-advanced {
+    margin-top: 12px;
+  }
+  .ffp .pp-fields {
+    gap: 10px;
+  }
+  .ffp .pp-field :is(input,select) {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 520px) {
+  .ffp .pp-submit {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
+    font-size: 13px;
+  }
+  .ffp .pp-submit button {
+    min-height: 48px;
+    width: 100%;
+    font-size: 16px;
+  }
+  .ffp .pp-download button.pp-main {
+    padding-inline: 5px;
+  }
+  .ffp .pp-toggle small {
+    font-size: 12px;
+  }
+  .ffp .pp-field:nth-child(-n+2) {
+    grid-column: 1/-1;
+  }
+  .ffp .pp-tone-grid {
+    gap: 6px;
+  }
+}
+@media (max-width: 350px) {
+  .ffp .pp-field:nth-child(-n+4) {
+    grid-column: 1/-1;
+  }
+  .ffp .pp-picker button {
+    white-space: normal;
+    padding-inline: 2px;
+  }
+}

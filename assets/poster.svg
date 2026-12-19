@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1120" width="840" height="1120" role="img" aria-labelledby="title desc">
+  <title id="title">饭搭 Fanda · 谁顺路，帮我带个饭？</title>
+  <desc id="desc">校园里，从食堂通往宿舍的步行路线上，一辆绿色单车载着金色便当袋。</desc>
+  <defs>
+    <linearGradient id="sky" x2=".4" y2="1">
+      <stop stop-color="#fffbee"/>
+      <stop offset=".52" stop-color="#ffe9b6"/>
+      <stop offset="1" stop-color="#f6cf7b"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".25" y2="1">
+      <stop stop-color="#ffda70"/>
+      <stop offset="1" stop-color="#ff9c3e"/>
+    </linearGradient>
+    <linearGradient id="green" x2=".1" y2="1">
+      <stop stop-color="#a4c686"/>
+      <stop offset="1" stop-color="#458963"/>
+    </linearGradient>
+    <linearGradient id="bag" x2=".8" y2="1">
+      <stop stop-color="#ffe891"/>
+      <stop offset=".55" stop-color="#ffca52"/>
+      <stop offset="1" stop-color="#f9ab37"/>
+    </linearGradient>
+    <linearGradient id="ground" x2=".14" y2="1">
+      <stop stop-color="#ffebb7"/>
+      <stop offset=".9" stop-color="#efd5a5"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M-15 36C-59 30-58-14-38-27C-47-59-12-99 7-87C21-91 44-67 38-41C62-27 49 17 25 26Q10 46-15 36Z" fill="currentColor"/>
+      <path d="M-23 32Q1 22 0-8Q28-37 10-84Q43-71 38-41C62-27 49 17 25 26Q7 48-23 32Z" fill="#0c543e" opacity=".18"/>
+      <path d="M0 80V-32m0 37-19-19M0 20l19-19" fill="none" stroke="#3e6550" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="windows">
+      <rect width="28" height="49" rx="1" fill="#476f65"/>
+      <path d="M4 44V5H24L4 36Z" fill="#89ae92"/>
+      <path d="M14 2v44M1 17h25" stroke="#ffdfa0" stroke-width="3"/>
+      <path d="M-5 49h38" stroke="#fff2c9" stroke-width="6"/>
+    </g>
+    <g id="star" fill="#ee9c27"><path d="M0-18Q3-2 14 0Q3 3 0 18Q-3 2-14 0Q-3-2 0-18Z"/></g>
+    <g id="spokes" stroke="#46866d" stroke-width="2.2" opacity=".7">
+      <path d="M0-118V118M-118 0H118M-84-84 84 84M-84 84 84-84"/>
+    </g>
+    <g id="wheel">
+      <circle r="128" fill="none" stroke="#113c35" stroke-width="18"/>
+      <circle r="119" fill="none" stroke="#fff4cf" stroke-width="6"/>
+      <circle r="115" fill="none" stroke="#407966" stroke-width="3"/>
+      <use href="#spokes"/><use href="#spokes" transform="rotate(22.5)"/>
+      <circle r="18" fill="#103d32"/><circle r="11" fill="#e0ba79"/>
+    </g>
+    <g id="pin">
+      <ellipse cy="4" rx="24" ry="6" fill="#345b47" opacity=".2"/>
+      <path d="M0 1C-14-18-34-34-34-53a34 34 0 1 1 68 0C34-34 13-17 0 1Z" fill="currentColor" stroke="#fff8e2" stroke-width="6"/>
+      <circle cy="-53" r="12" fill="#fffcf1"/>
+    </g>
+    <g id="flower">
+      <path d="M0 27V0" stroke="#9cc777" stroke-width="3"/>
+      <path d="M0 0C-10-1-18-11-8-14Q-2-13 0-7Q6-18 12-11Q21-3 0 0" fill="#ffce5a"/>
+    </g>
+  </defs>
+  <g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+    <rect width="840" height="1120" fill="url(#sky)"/>
+    <!-- Wordmark -->
+    <g transform="translate(60 46)">
+      <rect width="54" height="54" rx="15" fill="#10583f"/>
+      <path d="M20 21v-4a7 7 0 1 1 14 0v4" fill="none" stroke="#fff5cb" stroke-width="3.5"/>
+      <rect x="8" y="18" width="38" height="9" rx="4.5" fill="#fff5cb"/>
+      <path d="M10 30h34l-2 9q-1 5-7 5H19q-6 0-7-5z" fill="#ffca54"/>
+      <rect x="23" y="23" width="8" height="13" rx="3" fill="#10583f"/>
+      <text x="70" y="41" fill="#104433" font-size="37" font-weight="800">饭搭 <tspan font-family="Arial, sans-serif" font-weight="700">Fanda</tspan></text>
+    </g>
+    <path d="M60 306Q249 283 493 302" fill="none" stroke="#ffca5a" stroke-width="19" stroke-linecap="round"/>
+    <g font-size="94" font-weight="900" letter-spacing="-5">
+      <text x="55" y="195" fill="#143b2b">谁顺路，</text>
+      <text x="55" y="299" fill="#086348">帮我带个饭？</text>
+    </g>
+    <text x="65" y="368" font-size="33" font-weight="600" fill="#315e47">助手先商量，接不接由你定。</text>
+    <g stroke="#e5a132" stroke-width="9" fill="none" stroke-linecap="round">
+      <path d="M705 180v32m76-6-15 25m-121-9-17-32m-62 89 30 14"/>
+    </g>
+    <circle cx="699" cy="363" r="128" fill="url(#sun)"/>
+    <use href="#star" transform="translate(480 128)"/>
+    <use href="#star" transform="translate(516 94) scale(.6)"/>
+    <path d="M496 401q6-21 35-18q26-39 56-7q18-10 30 6q44-21 59 19Z M704 332q9-14 33-11q28-48 67-16q30-8 48 27Z" fill="#fff8de"/>
+    <!-- Hillside -->
+    <path d="M0 471Q171 395 310 474Q445 494 547 451T840 409V713H0Z" fill="#cbd596"/>
+    <path d="M0 489Q177 464 325 508T591 496T840 468V663H0" fill="#95b579"/>
+    <g fill="#698e61">
+      <circle cx="0" cy="541" r="89"/><circle cx="245" cy="557" r="59"/><circle cx="329" cy="588" r="52"/>
+      <circle cx="397" cy="556" r="33"/><circle cx="430" cy="548" r="31"/><circle cx="477" cy="555" r="47"/>
+    </g>
+    <!-- Dining hall -->
+    <path d="M-14 474H213V631H-14Z" fill="#f5bc69"/>
+    <path d="M-14 478H174V626H-14Z" fill="#fff4d5"/>
+    <path d="M-15 510H174V528H-15Z" fill="#f2d091"/>
+    <path d="M-16 502L9 445H186L228 504Z" fill="#1c694e"/>
+    <path d="M-16 502L9 445H157L179 504Z" fill="#318062"/>
+    <path d="M-13 500H233" stroke="#104532" stroke-width="11"/>
+    <g stroke="#529374" stroke-width="4"><path d="M25 449 12 493M54 449 46 493M82 449 81 493M111 449 117 493M140 449 152 493"/></g>
+    <path d="M48 626V571A33 33 0 0 1 114 571V626Z" fill="#377661"/>
+    <path d="M81 548V625M52 576H111" stroke="#ffc87d" stroke-width="4"/>
+    <use href="#windows" transform="translate(5 539)"/><use href="#windows" transform="translate(129 539)"/>
+    <rect x="34" y="480" width="97" height="46" rx="8" fill="#0b4a37" stroke="#fff8d6" stroke-width="4"/>
+    <text x="82" y="514" font-size="28" font-weight="700" text-anchor="middle" fill="#fff8d6">食堂</text>
+    <!-- Dormitory -->
+    <path d="M637 437H842V636H637Z" fill="#ffe5a5"/>
+    <path d="M602 462L637 437V636H602Z" fill="#dd9156"/>
+    <path d="M630 434H849V462H630Z" fill="#fff4d6"/>
+    <path d="M607 463L634 433H849" stroke="#215941" stroke-width="13" fill="none"/>
+    <path d="M635 525H849M635 596H849" stroke="#e3a85e" stroke-width="6"/>
+    <use href="#windows" x="658" y="467"/><use href="#windows" x="713" y="467"/><use href="#windows" x="768" y="467"/>
+    <use href="#windows" x="658" y="537"/><use href="#windows" x="713" y="537"/><use href="#windows" x="768" y="537"/>
+    <rect x="657" y="408" width="102" height="45" rx="7" fill="#0a573d" stroke="#fff6d6" stroke-width="4"/>
+    <text x="708" y="440" font-size="28" font-weight="700" text-anchor="middle" fill="#fff8d6">宿舍</text>
+    <use href="#tree" transform="translate(803 546) scale(1.25)" color="#51965c"/>
+    <use href="#tree" transform="translate(752 587) scale(.84)" color="#2f7755"/>
+    <use href="#tree" transform="translate(197 589) scale(.82)" color="#78a75a"/>
+    <path d="M-5 622Q175 580 380 596T841 584V989H-5Z" fill="url(#green)"/>
+    <!-- Two waypoints joined by a footpath -->
+    <path d="M272 589C354 529 415 639 553 565" stroke="#ffefbe" stroke-width="27" stroke-linecap="round" fill="none"/>
+    <path d="M272 589C354 529 415 639 553 565" stroke="#417858" stroke-width="6" stroke-linecap="round" stroke-dasharray="12 15" fill="none"/>
+    <use href="#pin" x="272" y="587" color="#ed8841"/><use href="#pin" x="553" y="564" color="#0b5a40"/>
+    <path d="M0 767Q196 720 508 757T840 714V1086H0Z" fill="url(#ground)"/>
+    <g fill="#c6a675" opacity=".48"><ellipse cx="402" cy="993" rx="328" ry="21"/><ellipse cx="61" cy="816" rx="28" ry="3"/><ellipse cx="743" cy="775" rx="51" ry="3"/><ellipse cx="590" cy="944" rx="21" ry="4"/></g>
+    <!-- Step-through bicycle -->
+    <use href="#wheel" transform="translate(224 858)"/>
+    <use href="#wheel" transform="translate(605 858)"/>
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M205 855 124 726H309L229 858" stroke="#1f503c" stroke-width="7"/>
+      <path d="M91 812Q137 678 273 736Q315 752 341 800 M489 779Q574 670 699 752Q734 770 749 816" stroke="#f9bc44" stroke-width="12"/>
+      <path d="M224 858 337 711 392 862Z" stroke="#075440" stroke-width="14"/>
+      <path d="M303 638 389 851M538 625 605 858" stroke="#134f40" stroke-width="21"/>
+      <path d="M547 691 391 853M562 745 397 861M380 828Q491 829 559 716" stroke="#157959" stroke-width="19"/>
+      <path d="M303 641 321 688M534 609 548 662" stroke="#d5e3ce" stroke-width="12"/>
+      <path d="M518 605 573 595Q609 593 607 619L601 644" stroke="#173f32" stroke-width="11"/>
+      <path d="M511 606 545 600" stroke="#ad5126" stroke-width="17"/>
+      <path d="M101 727H310" stroke="#134e40" stroke-width="11"/>
+      <path d="M394 858 433 909" stroke="#ffefc2" stroke-width="9"/>
+      <path d="M412 915H457" stroke="#173a31" stroke-width="11"/>
+      <path d="M386 859 337 803M316 803H352" stroke="#214a39" stroke-width="9"/>
+    </g>
+    <path d="M258 620Q275 603 317 617L372 626Q394 638 358 647H278Q253 643 258 620" fill="#653e2a"/>
+    <path d="M265 623Q270 614 299 616L367 629" stroke="#b47244" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <circle cx="392" cy="858" r="39" fill="#fff0b4" stroke="#174634" stroke-width="9"/>
+    <circle cx="392" cy="858" r="13" fill="#17543f"/>
+    <path d="M392 858 434 909" stroke="#285c47" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="224" cy="858" r="9" fill="#ffce65"/><circle cx="605" cy="858" r="9" fill="#ffce65"/>
+    <!-- Bento bag -->
+    <path d="M612 662V612C612 566 684 566 684 612V662" fill="none" stroke="#ba5b2d" stroke-width="12" stroke-linecap="round"/>
+    <path d="M582 622H716L736 735H567Z" fill="url(#bag)"/>
+    <path d="M716 622L752 641L772 725L736 735Z" fill="#dd8335"/>
+    <path d="M582 622H716L752 641H604Z" fill="#ffe68f"/>
+    <path d="M634 658Q647 656 654 668Q662 656 675 658Q689 677 654 695Q618 673 634 658" fill="#fff3cd"/>
+    <path d="M576 697H752L742 725H581Z" fill="#174e3c"/>
+    <path d="M566 697H749" stroke="#2f795c" stroke-width="9" stroke-linecap="round"/>
+    <!-- Rear lunch box -->
+    <rect x="106" y="652" width="159" height="71" rx="14" fill="#ec8243"/>
+    <rect x="100" y="637" width="170" height="28" rx="11" fill="#ffecbb"/>
+    <path d="M168 637h29v86h-29z" fill="#277356"/>
+    <rect x="166" y="650" width="33" height="23" rx="6" fill="#0f4a36"/>
+    <path d="M0 892Q28 891 50 981Q93 933 127 1021Q181 980 220 1054H0ZM840 876Q796 895 797 932Q735 894 720 978Q660 956 633 1059H840Z" fill="#287750"/>
+    <path d="M0 969Q44 970 62 1027Q133 996 155 1046H0ZM840 971Q801 954 771 1013Q714 979 686 1046H840Z" fill="#104b37"/>
+    <use href="#flower" x="27" y="943"/><use href="#flower" x="75" y="983"/><use href="#flower" x="800" y="944"/><use href="#flower" x="747" y="975"/>
+    <rect y="1034" width="840" height="86" fill="#114532"/>
+    <text x="420" y="1088" text-anchor="middle" font-size="28" letter-spacing="1.8" fill="#fff6d4">虚拟校园演示 · AI 辅助绘制</text>
+  </g>
+</svg>
