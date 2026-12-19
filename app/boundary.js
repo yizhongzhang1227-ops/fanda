@@ -281,11 +281,16 @@ const JX = (() => {
           data.pending,
           data.settings,
           data.enabled,
-        ]);
+        ]),
+        settingsChanged =
+          info?.enabled !== data.enabled ||
+          JSON.stringify(info?.settings) !== JSON.stringify(data.settings);
       info = data;
       if (
         page === "privacy" &&
-        (force || (lastSeen !== sig && tab === "record"))
+        (force ||
+          (lastSeen !== sig && tab === "record") ||
+          (settingsChanged && tab === "settings"))
       )
         paint();
       if (page === "privacy" && $("jxPending"))
